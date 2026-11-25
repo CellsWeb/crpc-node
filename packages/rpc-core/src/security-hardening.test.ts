@@ -75,8 +75,9 @@ describe("Security & Robustness Probes", () => {
       const ipWithoutTrust = extractClientIp(mockReq, false);
       expect(ipWithoutTrust).toBe("10.0.0.1");
 
-      const ipWithTrust = extractClientIp(mockReq, true);
-      expect(ipWithTrust).toBe("203.0.113.195");
+      expect(extractClientIp(mockReq, true)).toBe("10.0.0.1");
+      const ipWithTrust = extractClientIp(mockReq, true, ["10.0.0.0/8"]);
+      expect(ipWithTrust).toBe("70.41.3.18");
     });
 
     it("sanitizes malformed X-Request-Id headers", () => {

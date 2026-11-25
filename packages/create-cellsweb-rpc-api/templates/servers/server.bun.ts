@@ -16,7 +16,7 @@ export const app = new CoreRPC({
   docs: env.NODE_ENV !== "production" || env.API_DOCS_ENABLED === true,
 });
 
-export const fetchHandler = async (req: Request): Promise<Response> => {
+export const fetchHandler = async (req: Request, server?: { requestIP(request: Request): { address: string } | null }): Promise<Response> => {
   const url = new URL(req.url);
 
   // ── Static Files Route (/uploads/*) ──
@@ -46,7 +46,7 @@ export const fetchHandler = async (req: Request): Promise<Response> => {
   }
 
   // ── Dispatch to CellsWeb RPC (Handles /rpc, /docs, /health, OPTIONS) ──
-  return await app.fetch(req);
+  return await app.fetch(req, server);
 };
 
 // Bun default export supports `bun run src/server.ts`

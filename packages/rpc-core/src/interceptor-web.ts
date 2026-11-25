@@ -1,4 +1,4 @@
-import { buildWebContext } from "./context";
+import { buildWebContext, extractWebClientIp } from "./context";
 import { AppError, ErrorCode, toAppError, mapErrorCodeToHttpStatus } from "./errors";
 import { logRequestError } from "./logger";
 import { executeMiddlewareChain, runPipeline } from "./pipeline";
@@ -14,6 +14,7 @@ import type { TelemetryHook } from "./telemetry";
 
 export interface HandleWebRpcRequestOptions {
   trustProxy?: boolean;
+  trustedProxies?: readonly string[];
   useHttpStatusCodes?: boolean;
   corsHeaders?: Record<string, string>;
   maxMultipartBytes?: number;
@@ -77,6 +78,7 @@ export async function handleWebRpcRequest(
 
         context = buildWebContext(request, namespace, functionName, {
           trustProxy: options.trustProxy,
+          trustedProxies: options.trustedProxies,
         });
         requestId = context.requestId;
 
@@ -126,6 +128,7 @@ export async function handleWebRpcRequest(
 
       context = buildWebContext(request, namespace, functionName, {
         trustProxy: options.trustProxy,
+        trustedProxies: options.trustedProxies,
       });
       requestId = context.requestId;
 
@@ -160,6 +163,7 @@ export async function handleWebRpcRequest(
     if (!context) {
       context = buildWebContext(request, namespace, functionName, {
         trustProxy: options.trustProxy,
+        trustedProxies: options.trustedProxies,
       });
       requestId = context.requestId;
     }
@@ -206,6 +210,7 @@ export async function handleWebRpcRequest(
           status: "ok",
           durationMs: result.durationMs,
           userAgent: request.headers.get("user-agent") ?? undefined,
+          clientIp: extractWebClientIp(request, options.trustProxy, options.trustedProxies),
         });
       } catch {}
     }
@@ -249,6 +254,7 @@ export async function handleWebRpcRequest(
           message: appErr.message,
           durationMs,
           userAgent: request.headers.get("user-agent") ?? undefined,
+          clientIp: extractWebClientIp(request, options.trustProxy, options.trustedProxies),
           error: err,
         });
       } catch {}

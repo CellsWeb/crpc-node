@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { AppError, ErrorCode, toAppError, mapErrorCodeToHttpStatus } from "./errors";
-import { buildContext } from "./context";
+import { buildContext, extractClientIp } from "./context";
 import { logRequestError } from "./logger";
 import { detectRequestKind } from "./request/content-type";
 import { validateRoutingIdentifier } from "./request/routing";
@@ -18,6 +18,7 @@ export async function handleApiRequest(
   registry: Registry,
   options?: {
     trustProxy?: boolean;
+    trustedProxies?: readonly string[];
     useHttpStatusCodes?: boolean;
     onTelemetry?: TelemetryHook;
   },
@@ -26,6 +27,7 @@ export async function handleApiRequest(
   let parsedPayload: ParsedRpcRequest | undefined;
   let requestId = "unknown";
   let fnKey = "unknown";
+  let clientIp = "unknown";
 
   const responseObj = res.raw ?? res;
   if (typeof res.hijack === "function" && !responseObj.headersSent) {
@@ -35,6 +37,7 @@ export async function handleApiRequest(
   }
 
   try {
+    clientIp = extractClientIp(req, options?.trustProxy, options?.trustedProxies);
     const rawHeaders = (req.headers ?? req.raw?.headers ?? {}) as Record<string, unknown>;
     const getHeader = (k: string): string | undefined => {
       const v = rawHeaders[k] ?? rawHeaders[k.toLowerCase()] ?? (typeof req.headers?.get === "function" ? req.headers.get(k) : undefined);
@@ -83,6 +86,7 @@ export async function handleApiRequest(
 
         context = buildContext(req, namespace, functionName, {
           trustProxy: options?.trustProxy,
+          trustedProxies: options?.trustedProxies,
         });
         requestId = context.requestId;
 
@@ -132,6 +136,7 @@ export async function handleApiRequest(
 
       context = buildContext(req, namespace, functionName, {
         trustProxy: options?.trustProxy,
+        trustedProxies: options?.trustedProxies,
       });
       requestId = context.requestId;
 
@@ -161,6 +166,7 @@ export async function handleApiRequest(
     if (!context) {
       context = buildContext(req, namespace, functionName, {
         trustProxy: options?.trustProxy,
+        trustedProxies: options?.trustedProxies,
       });
       requestId = context.requestId;
     }
@@ -224,7 +230,7 @@ export async function handleApiRequest(
           functionName: parsedPayload?.functionName,
           status: "ok",
           durationMs: result.durationMs,
-          clientIp: req.socket?.remoteAddress,
+          clientIp,
           userAgent: req.headers?.["user-agent"],
         });
       } catch {}
@@ -270,7 +276,7 @@ export async function handleApiRequest(
           code: appErr.code,
           message: appErr.message,
           durationMs,
-          clientIp: req.socket?.remoteAddress,
+          clientIp,
           userAgent: req.headers?.["user-agent"],
           error: err,
         });

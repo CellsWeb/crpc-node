@@ -41,3 +41,35 @@ Keep multipart routing headers/body redundant and consistent. Do not consume a
 multipart stream in unrelated middleware before CRPC. See [uploads](uploads.md)
 and [global docs controls](interactive-docs.md); production guards apply to all
 seven generated templates. Application errors retain default HTTP 200 envelopes.
+
+## P2-A candidate: trusted upstream proxies
+
+This section describes the unpublished hardening candidate. Forwarding headers
+are ignored by default. To trust a proxy, enable `trustProxy` **and** list its
+actual socket addresses or CIDRs; a bare `trustProxy: true` no longer trusts any
+sender. Invalid rules fail construction.
+
+```typescript
+const app = new CoreRPC({
+  trustProxy: true,
+  trustedProxies: ['127.0.0.1', '10.20.0.0/16', '2001:db8:1234::/48'],
+});
+```
+
+Only configure addresses belonging to your deployment. Starting at the real
+socket peer, the resolver walks X-Forwarded-For right to left while each hop is
+trusted, stopping at the nearest untrusted hop. It ignores a spoofed prefix beyond
+that boundary. X-Real-IP is a fallback only from a verified trusted peer when
+X-Forwarded-For is absent. Malformed relevant hops, excessive chains (over64 hops
+or4096 characters) and missing peers produce `unknown`; IPv4-mapped IPv6 addresses
+are normalized. Use IPv4 CIDRs for mapped peers. Configure upstream proxies to
+replace or correctly append forwarding headers; IP metadata is not authentication.
+
+Native integrations use the socket, never a framework's header-derived `req.ip`.
+Bun's generated fetch handler and serveBun pass `server.requestIP` to CoreRPC.fetch;
+Hono and Elysia use their host's peer metadata. A plain Fetch Request has no peer:
+`app.fetch(request, server)` accepts an optional Bun-compatible transport with
+`requestIP(request)`, otherwise the IP is `unknown` unless trusted server code
+supplied the legacy Request.ip property. Never populate that property from headers.
+Middleware context and telemetry use the same policy. Go's corresponding options
+are `TrustProxy` and `TrustedProxies`, with the same trust boundary.

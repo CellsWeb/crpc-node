@@ -1,5 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import { createId } from "@paralleldrive/cuid2";
+import { getWebPeer, proxyClientIp } from "./utils/proxy";
 
 export interface MiddlewareContext {
   readonly requestId: string;
@@ -16,27 +17,19 @@ export type InferContext<T = unknown> = MiddlewareContext;
 
 const REQUEST_ID_REGEX = /^[a-zA-Z0-9_\-\.]{1,64}$/;
 
-export function extractClientIp(req: IncomingMessage | any, trustProxy: boolean = false): string {
-  if (typeof req.ip === "string" && req.ip.trim().length > 0) {
-    return req.ip.trim();
-  }
-  if (trustProxy) {
-    const headers = req.headers ?? req.raw?.headers ?? {};
-    const forwarded = headers["x-forwarded-for"];
-    if (typeof forwarded === "string" && forwarded.trim().length > 0) {
-      const firstIp = forwarded.split(",")[0].trim();
-      if (firstIp) return firstIp;
-    }
-    if (Array.isArray(forwarded) && forwarded[0]) {
-      const firstIp = forwarded[0].split(",")[0].trim();
-      if (firstIp) return firstIp;
-    }
-  }
-  return req.socket?.remoteAddress ?? req.raw?.socket?.remoteAddress ?? "127.0.0.1";
+export function extractClientIp(req: IncomingMessage | any, trustProxy: boolean = false, trustedProxies: readonly string[] = []): string {
+  const raw = req.raw ?? req;
+  const headers = raw.headers ?? req.headers ?? {};
+  const header = (key: string): string | undefined => {
+    const value = typeof headers.get === "function" ? headers.get(key) : headers[key];
+    return Array.isArray(value) ? value.join(",") : typeof value === "string" ? value : undefined;
+  };
+  return proxyClientIp(raw.socket?.remoteAddress, header("x-forwarded-for"), header("x-real-ip"), trustProxy, trustedProxies);
 }
 
 export interface BuildContextOptions {
   trustProxy?: boolean;
+  trustedProxies?: readonly string[];
   signal?: AbortSignal;
 }
 
@@ -56,7 +49,7 @@ export function buildContext(
 
   return {
     requestId,
-    ip: extractClientIp(req, options?.trustProxy ?? false),
+    ip: extractClientIp(req, options?.trustProxy ?? false, options?.trustedProxies),
     namespace,
     functionName,
     requestStartTime: Date.now(),
@@ -65,21 +58,8 @@ export function buildContext(
   };
 }
 
-export function extractWebClientIp(request: Request, trustProxy: boolean = false): string {
-  if (trustProxy) {
-    const forwarded = request.headers.get("x-forwarded-for");
-    if (forwarded) {
-      const firstIp = forwarded.split(",")[0].trim();
-      if (firstIp) return firstIp;
-    }
-  }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
-
-  const customIp = (request as any).ip;
-  if (typeof customIp === "string" && customIp) return customIp;
-
-  return "127.0.0.1";
+export function extractWebClientIp(request: Request, trustProxy: boolean = false, trustedProxies: readonly string[] = []): string {
+  return proxyClientIp(getWebPeer(request), request.headers.get("x-forwarded-for") ?? undefined, request.headers.get("x-real-ip") ?? undefined, trustProxy, trustedProxies);
 }
 
 export function buildWebContext(
@@ -94,7 +74,7 @@ export function buildWebContext(
 
   return {
     requestId,
-    ip: extractWebClientIp(request, options?.trustProxy ?? false),
+    ip: extractWebClientIp(request, options?.trustProxy ?? false, options?.trustedProxies),
     namespace,
     functionName,
     requestStartTime: Date.now(),

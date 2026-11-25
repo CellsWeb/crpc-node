@@ -23,6 +23,7 @@ import {
 } from "./test-caller";
 import { getHighResDurationMs } from "./utils/timing";
 import { runPipeline } from "./pipeline";
+import { compileTrustedProxies, setWebPeer } from "./utils/proxy";
 import { shutdownGlobalWorkerPool } from "./workers/worker-pool";
 import {
   scaffoldFunction,
@@ -51,6 +52,7 @@ export interface CoreRpcOptions {
   healthEndpoint?: string;
   strict?: boolean;
   trustProxy?: boolean;
+  trustedProxies?: string[];
   useHttpStatusCodes?: boolean;
   cors?: boolean | CorsOptions;
   onTelemetry?: TelemetryHook;
@@ -141,6 +143,8 @@ export class CoreRPC {
 
   constructor(options: CoreRpcOptions = {}) {
     validateCorsOptions(options.cors);
+    const trustedProxies = [...(options.trustedProxies ?? [])];
+    compileTrustedProxies(trustedProxies);
     const rawRpc =
       options.rpcEndpoint ?? process.env.API_RPC_ENDPOINT ?? "/rpc";
     const rawDocs =
@@ -165,6 +169,7 @@ export class CoreRPC {
       healthEndpoint: normalizeEndpoint(rawHealth),
       strict: options.strict ?? process.env.NODE_ENV === "production",
       trustProxy: options.trustProxy ?? false,
+      trustedProxies,
       useHttpStatusCodes: options.useHttpStatusCodes ?? false,
       cors: options.cors ?? true,
     };
@@ -293,6 +298,7 @@ export class CoreRPC {
         }
         await handleApiRequest(req, res, registry, {
           trustProxy: this.options.trustProxy,
+          trustedProxies: this.options.trustedProxies,
           useHttpStatusCodes: this.options.useHttpStatusCodes,
           onTelemetry: this.options.onTelemetry,
         });
@@ -465,7 +471,8 @@ export class CoreRPC {
     });
   }
 
-  public async fetch(request: Request): Promise<Response> {
+  public async fetch(request: Request, transport?: { requestIP?: (request: Request) => { address: string } | null }): Promise<Response> {
+    setWebPeer(request, transport?.requestIP?.(request)?.address);
     const registry = await this.getRegistry();
     const url = new URL(request.url);
     const pathname = url.pathname;
@@ -506,6 +513,7 @@ export class CoreRPC {
     if (method === "POST" && (pathname === rpcPath || pathname === `${rpcPath}/`)) {
       return await handleWebRpcRequest(request, registry, {
         trustProxy: this.options.trustProxy,
+        trustedProxies: this.options.trustedProxies,
         useHttpStatusCodes: this.options.useHttpStatusCodes,
         corsHeaders,
         onTelemetry: this.options.onTelemetry,
@@ -568,6 +576,7 @@ export class CoreRPC {
   public createHonoHandler() {
     return async (c: any) => {
       const req = c.req?.raw ?? c.req;
+      setWebPeer(req, c.env?.incoming?.socket?.remoteAddress ?? c.env?.requestIP?.(req)?.address ?? c.env?.server?.requestIP?.(req)?.address);
       return await this.fetch(req);
     };
   }
@@ -603,7 +612,8 @@ export class CoreRPC {
       const docsPath = this.getDocsEndpoint();
       const healthPath = this.getHealthEndpoint();
 
-      const handler = async ({ request }: { request: Request }) => {
+      const handler = async ({ request, server }: { request: Request; server?: any }) => {
+        setWebPeer(request, server?.requestIP?.(request)?.address);
         return await this.fetch(request);
       };
 
@@ -640,7 +650,9 @@ export class CoreRPC {
     return bun.serve({
       port,
       hostname,
-      fetch: (req: Request) => this.fetch(req),
+      fetch: (req: Request, server: any) => {
+        return this.fetch(req, server);
+      },
     });
   }
 
