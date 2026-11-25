@@ -2,6 +2,7 @@ import { Worker } from "node:worker_threads";
 import os from "node:os";
 import { createId } from "@paralleldrive/cuid2";
 import { AppError, ErrorCode } from "../errors";
+import { UploadedFile } from "../uploads/types";
 
 export type WorkerTransferList = Parameters<Worker["postMessage"]>[1];
 
@@ -23,12 +24,12 @@ const fsPromises = require("node:fs/promises");
 
 const moduleCache = new Map();
 
-function rehydrateFiles(val) {
+function rehydrateFiles(val, trustedPaths, location = []) {
   if (!val || typeof val !== "object") return val;
   if (val instanceof Date || val instanceof RegExp) return val;
   if (Buffer.isBuffer(val) || ArrayBuffer.isView(val)) return val;
-  if (Array.isArray(val)) return val.map(rehydrateFiles);
-  if (typeof val.path === "string" && typeof val.filename === "string" && typeof val.byteLength === "number") {
+  if (Array.isArray(val)) return val.map((item, index) => rehydrateFiles(item, trustedPaths, [...location, index]));
+  if (trustedPaths.has(JSON.stringify(location))) {
     return {
       ...val,
       createReadStream: () => fs.createReadStream(val.path),
@@ -42,7 +43,7 @@ function rehydrateFiles(val) {
   const clean = {};
   for (const [k, v] of Object.entries(val)) {
     if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-    clean[k] = rehydrateFiles(v);
+    clean[k] = rehydrateFiles(v, trustedPaths, [...location, k]);
   }
   return clean;
 }
@@ -64,7 +65,7 @@ parentPort.on("message", async (task) => {
     if (typeof runFn !== "function") {
       throw new Error("Function at " + task.filePath + " does not export a run function");
     }
-    const input = rehydrateFiles(task.input);
+    const input = rehydrateFiles(task.input, new Set(task.uploadPaths.map(p => JSON.stringify(p))));
     const result = await runFn(input, task.context);
     parentPort.postMessage({ id: task.id, status: "ok", result });
   } catch (err) {
@@ -85,6 +86,23 @@ parentPort.on("message", async (task) => {
   }
 });
 `;
+
+// File authority travels outside user input. Structured clone drops prototypes,
+// so only the parent can identify framework-created UploadedFile instances.
+function uploadPaths(input: unknown): (string | number)[][] {
+  const paths: (string | number)[][] = [];
+  const ancestors = new WeakSet<object>();
+  const visit = (value: unknown, location: (string | number)[]): void => {
+    if (value instanceof UploadedFile) { paths.push(location); return; }
+    if (!value || typeof value !== "object" || ancestors.has(value) || ArrayBuffer.isView(value) || value instanceof Date || value instanceof RegExp) return;
+    ancestors.add(value);
+    if (Array.isArray(value)) value.forEach((item, index) => visit(item, [...location, index]));
+    else for (const [key, item] of Object.entries(value)) visit(item, [...location, key]);
+    ancestors.delete(value);
+  };
+  visit(input, []);
+  return paths;
+}
 
 export class WorkerPool {
   private workers: Worker[] = [];
@@ -204,14 +222,14 @@ export class WorkerPool {
     const worker = this.idleWorkers.shift()!;
     this.activeTasks.set(worker, task);
 
-    const payload = {
-      id: task.id,
-      filePath: task.filePath,
-      input: task.input,
-      context: task.context,
-    };
-
     try {
+      const payload = {
+        id: task.id,
+        filePath: task.filePath,
+        input: task.input,
+        context: task.context,
+        uploadPaths: uploadPaths(task.input),
+      };
       if (task.transferList && task.transferList.length > 0) {
         worker.postMessage(payload, task.transferList);
       } else {

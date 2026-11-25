@@ -93,8 +93,12 @@ sequenceDiagram
   P->>P: Output validation and response
 ```
 
-Raw req/functions/AbortSignal are excluded from serialized context. File helpers
-are rehydrated around temporary paths; they are not transferred live sockets or
+Raw req/functions/AbortSignal are excluded from serialized context. On the
+unpublished P1 hardening branch, file helpers are rehydrated only at positions
+identified by the parent as actual UploadedFile instances. The position manifest
+is outside user input; JSON objects with matching path/filename/byteLength fields
+gain no filesystem methods. Genuine multipart uploads and trusted in-process
+UploadedFile instances retain their helpers. They are not transferred live sockets or
 arbitrary application instances. Do not assume structured cloning preserves every
 custom prototype. Parent timeouts reject waiting work; do not claim they forcibly
 cancel all CPU work or permit storing request temp files after cleanup.
