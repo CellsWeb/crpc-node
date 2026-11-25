@@ -200,7 +200,8 @@ describe("Web Standards (Bun, Hono, Elysia, WinterCG) Fetch API", () => {
 
     const response = await app.fetch(request);
     expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBe("https://my-frontend.com");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("access-control-allow-credentials")).toBeNull();
     expect(response.headers.get("access-control-allow-methods")).toContain("POST");
   });
 

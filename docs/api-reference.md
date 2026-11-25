@@ -15,6 +15,17 @@ Options include functionsDir, middlewaresDir, rpcEndpoint, docsEndpoint,
 healthEndpoint, host, port, docs, strict, cors, trustProxy, useHttpStatusCodes,
 onTelemetry. Explicit options win over their implemented environment defaults.
 
+### Pending P1 CORS hardening
+
+On this unpublished hardening branch, `cors: true` allows public cross-origin
+reads with `Access-Control-Allow-Origin: *` and does not enable credentials.
+Credentialed browser applications must configure an explicit origin string,
+allowlist or predicate, for example
+`cors: { origin: ['https://app.example.com'], credentials: true }`.
+Wildcard/implicit credentialed origins are rejected. Origin-dependent responses
+vary on `Origin`, including denied origins. CORS does not authenticate requests;
+application middleware must still authorize them.
+
 | Method | Purpose |
 |---|---|
 | getRegistry() | Load/access discovered functions and middleware |

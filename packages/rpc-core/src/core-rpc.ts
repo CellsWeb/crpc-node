@@ -63,27 +63,31 @@ export function computeCorsHeaders(
   if (!corsConfig) return {};
 
   const config: CorsOptions = typeof corsConfig === "object" ? corsConfig : {};
+  validateCorsOptions(corsConfig);
   const headers: Record<string, string> = {};
 
   let allowedOrigin: string | undefined;
 
   if (typeof config.origin === "function") {
-    if (config.origin(originHeader)) {
+    if (originHeader && config.origin(originHeader)) {
       allowedOrigin = originHeader;
     }
   } else if (Array.isArray(config.origin)) {
-    if (config.origin.includes(originHeader)) {
+    if (originHeader && config.origin.includes(originHeader)) {
       allowedOrigin = originHeader;
     }
   } else if (typeof config.origin === "string") {
-    allowedOrigin = config.origin;
+    if (config.origin === "*" || config.origin === originHeader) allowedOrigin = config.origin;
   } else if (corsConfig === true || config.origin === true) {
-    allowedOrigin = originHeader || "*";
+    allowedOrigin = "*";
   }
+
+  // Cache denied responses separately too: a later allowed origin may differ.
+  if (config.origin !== undefined && config.origin !== true && config.origin !== "*") headers.Vary = "Origin";
 
   if (allowedOrigin) {
     headers["Access-Control-Allow-Origin"] = allowedOrigin;
-    if (config.credentials || (corsConfig === true && originHeader)) {
+    if (config.credentials) {
       headers["Access-Control-Allow-Credentials"] = "true";
     }
   }
@@ -92,6 +96,15 @@ export function computeCorsHeaders(
   headers["Access-Control-Expose-Headers"] = exposedHeaders.join(", ");
 
   return headers;
+}
+
+function validateCorsOptions(cors: boolean | CorsOptions | undefined): void {
+  if (typeof cors !== "object" || !cors.credentials) return;
+  const origin = cors.origin;
+  if (origin === undefined || typeof origin === "boolean" || origin === "*" || origin === "" ||
+      (Array.isArray(origin) && (origin.length === 0 || origin.some((value) => value.trim() === "*")))) {
+    throw new Error("Credentialed CORS requires explicit allowed origins or an origin predicate; wildcard origins are not allowed.");
+  }
 }
 
 function applyCors(
@@ -108,7 +121,8 @@ function applyCors(
   const originHeader = (rawReq.headers?.origin as string) ?? "";
   const headers = computeCorsHeaders(originHeader, corsConfig);
   for (const [key, value] of Object.entries(headers)) {
-    rawRes.setHeader(key, value);
+    const existing = key === "Vary" ? rawRes.getHeader?.("Vary") : undefined;
+    rawRes.setHeader(key, existing ? `${existing}, ${value}` : value);
   }
 }
 
@@ -126,6 +140,7 @@ export class CoreRPC {
   private serverInstance?: Server;
 
   constructor(options: CoreRpcOptions = {}) {
+    validateCorsOptions(options.cors);
     const rawRpc =
       options.rpcEndpoint ?? process.env.API_RPC_ENDPOINT ?? "/rpc";
     const rawDocs =
