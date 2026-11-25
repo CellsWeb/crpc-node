@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import { AppError, ErrorCode } from "../errors";
 import { safeJsonParse } from "../utils/json";
 import { validateRoutingIdentifier } from "./routing";
+import { abortError } from "../utils/abort";
 
 export interface ParsedJsonRpcPayload {
   readonly namespace: string;
@@ -66,7 +67,9 @@ function drainRejectedJsonRequest(stream: IncomingMessage): void {
 export async function parseJsonRequest(
   req: IncomingMessage | any,
   maxBytes?: number,
+  signal?: AbortSignal,
 ): Promise<ParsedJsonRpcPayload> {
+  if (signal?.aborted) throw abortError(signal);
   // ── 1. Check if framework (Fastify / Express) already parsed or captured the body ──
   const preParsed =
     req.body !== undefined
@@ -122,6 +125,7 @@ export async function parseJsonRequest(
       rawStream.removeListener("error", onError);
       rawStream.removeListener("aborted", onAborted);
       rawStream.removeListener("close", onClose);
+      signal?.removeEventListener("abort", onSignalAbort);
     };
     const onError = (err: Error) => {
       cleanup();
@@ -129,6 +133,10 @@ export async function parseJsonRequest(
       reject(err);
     };
     const onAborted = () => onError(new AppError(ErrorCode.INVALID_BODY, "Client disconnected before JSON body completed"));
+    const onSignalAbort = () => {
+      cleanup(); chunks.length = 0; drainRejectedJsonRequest(rawStream);
+      reject(abortError(signal!));
+    };
     const onClose = () => {
       if (!rawStream.readableEnded) onAborted();
     };
@@ -153,11 +161,13 @@ export async function parseJsonRequest(
     };
 
     if (rawStream.destroyed || rawStream.aborted) { onAborted(); return; }
+    if (signal?.aborted) { onSignalAbort(); return; }
     if (rawStream.readableEnded) { onEnd(); return; }
     rawStream.on("end", onEnd);
     rawStream.on("error", onError);
     rawStream.on("aborted", onAborted);
     rawStream.on("close", onClose);
+    signal?.addEventListener("abort", onSignalAbort, { once: true });
     rawStream.on("data", onData);
   });
 

@@ -8,6 +8,7 @@ import mime from "mime-types";
 import { AppError, ErrorCode } from "../errors";
 import { UploadedFile } from "../uploads/types";
 import { validateRoutingIdentifier } from "./routing";
+import { abortError } from "../utils/abort";
 
 export interface MultipartStreamResult {
   readonly fields: Record<string, string | string[]>;
@@ -40,7 +41,9 @@ export async function parseMultipartStream(
   maxMultipartBytes?: number,
   maxSingleFileBytes?: number,
   onBeforeFileSave?: (fields: Record<string, string | string[]>) => Promise<void>,
+  signal?: AbortSignal,
 ): Promise<MultipartStreamResult> {
+  if (signal?.aborted) throw abortError(signal);
   const maxTotal =
     maxMultipartBytes ??
     (process.env.MAX_MULTIPART_BYTES ? Number(process.env.MAX_MULTIPART_BYTES) : 25_000_000);
@@ -110,6 +113,7 @@ export async function parseMultipartStream(
       rawReq.removeListener?.("error", onReqError);
       rawReq.removeListener?.("aborted", onReqAborted);
       disconnectSocket?.removeListener?.("close", onReqClose);
+      signal?.removeEventListener("abort", onSignalAbort);
     };
 
     const abortAll = (err: Error) => {
@@ -189,6 +193,9 @@ export async function parseMultipartStream(
       cleanupTempFiles(tempFilesToCleanup);
       reject(err);
     };
+    const onSignalAbort = () => abortAll(abortError(signal!));
+    if (signal?.aborted) { onSignalAbort(); return; }
+    signal?.addEventListener("abort", onSignalAbort, { once: true });
 
     if (typeof rawReq.on === "function") {
       rawReq.on("close", onReqClose);
@@ -432,7 +439,7 @@ export function cleanupTempFiles(paths: string[]): Promise<void> | void {
       } catch {}
     }),
   );
-  void p;
+  return p.then(() => undefined);
 }
 
 export function normalizeMultipartPayload(
@@ -532,7 +539,8 @@ export async function parseMultipartRequest(
   maxMultipartBytes?: number,
   maxSingleFileBytes?: number,
   onBeforeFileSave?: (fields: Record<string, string | string[]>) => Promise<void>,
+  signal?: AbortSignal,
 ): Promise<ParsedMultipartRpcPayload> {
-  const rawResult = await parseMultipartStream(req, maxMultipartBytes, maxSingleFileBytes, onBeforeFileSave);
+  const rawResult = await parseMultipartStream(req, maxMultipartBytes, maxSingleFileBytes, onBeforeFileSave, signal);
   return normalizeMultipartPayload(rawResult);
 }

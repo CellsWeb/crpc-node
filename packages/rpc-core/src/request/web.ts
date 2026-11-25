@@ -9,6 +9,7 @@ import { detectRequestKind } from "./content-type";
 import type { ParsedRpcRequest } from "./index";
 import { cleanupTempFiles } from "./multipart";
 import { validateRoutingIdentifier } from "./routing";
+import { abortError } from "../utils/abort";
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_PARTS = 150;
@@ -51,10 +52,13 @@ export async function parseWebRequest(
     maxSingleFileBytes?: number;
     maxJsonBytes?: number;
     onBeforeFileSave?: (fields: Record<string, string | string[]>) => Promise<void>;
+    signal?: AbortSignal;
   } = {},
 ): Promise<ParsedRpcRequest> {
   const contentType = request.headers.get("content-type") ?? "";
   const kind = detectRequestKind(contentType);
+  const signal = options.signal ?? request.signal;
+  if (signal.aborted) throw abortError(signal);
 
   if (kind === "json") {
     let rawText: string;
@@ -119,9 +123,6 @@ export async function parseWebRequest(
         : 10_000_000);
 
     const tmpDir = process.env.UPLOAD_TMP_DIR ?? path.join(os.tmpdir(), "cellsweb-uploads");
-    if (!fs.existsSync(tmpDir)) {
-      fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
-    }
 
     let formData: FormData;
     try {
@@ -168,159 +169,159 @@ export async function parseWebRequest(
     let totalFields = 0;
     let totalFiles = 0;
 
-    for (const [key, val] of formData.entries()) {
-      totalParts++;
-      if (totalParts > MAX_PARTS) {
-        cleanupTempFiles(tempFilesToCleanup);
-        throw new AppError(
-          ErrorCode.PAYLOAD_TOO_LARGE,
-          `Multipart request exceeded limit of ${MAX_PARTS} parts`,
-        );
-      }
-
-      if (key === "namespace" || key === "functionName" || FORBIDDEN_KEYS.has(key)) {
-        continue;
-      }
-
-      const actualKey =
-        key === "_data_namespace"
-          ? "namespace"
-          : key === "_data_functionName"
-          ? "functionName"
-          : key;
-
-      if (typeof val === "string") {
-        totalFields++;
-        if (totalFields > MAX_FIELDS) {
-          cleanupTempFiles(tempFilesToCleanup);
+    try {
+      for (const [key, val] of formData.entries()) {
+        if (signal.aborted) throw abortError(signal);
+        totalParts++;
+        if (totalParts > MAX_PARTS) {
           throw new AppError(
             ErrorCode.PAYLOAD_TOO_LARGE,
-            `Multipart request exceeded limit of ${MAX_FIELDS} fields`,
+            `Multipart request exceeded limit of ${MAX_PARTS} parts`,
           );
         }
 
-        const fieldBytes = Buffer.byteLength(val, "utf-8");
-        if (fieldBytes > MAX_FIELD_SIZE) {
-          cleanupTempFiles(tempFilesToCleanup);
-          throw new AppError(
-            ErrorCode.PAYLOAD_TOO_LARGE,
-            `Field "${key}" exceeded maximum field size of ${MAX_FIELD_SIZE} bytes`,
-          );
+        if (key === "namespace" || key === "functionName" || FORBIDDEN_KEYS.has(key)) {
+          continue;
         }
 
-        totalBytes += fieldBytes;
-        if (totalBytes > maxTotal) {
-          cleanupTempFiles(tempFilesToCleanup);
-          throw new AppError(
-            ErrorCode.PAYLOAD_TOO_LARGE,
-            `Total multipart payload size exceeds maximum limit of ${maxTotal} bytes`,
-          );
-        }
+        const actualKey =
+          key === "_data_namespace"
+            ? "namespace"
+            : key === "_data_functionName"
+            ? "functionName"
+            : key;
 
-        const trimmed = val.trim();
-        let parsedVal: unknown = val;
-        if (
-          (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-          (trimmed.startsWith("[") && trimmed.endsWith("]"))
+        if (typeof val === "string") {
+          totalFields++;
+          if (totalFields > MAX_FIELDS) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `Multipart request exceeded limit of ${MAX_FIELDS} fields`,
+            );
+          }
+
+          const fieldBytes = Buffer.byteLength(val, "utf-8");
+          if (fieldBytes > MAX_FIELD_SIZE) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `Field "${key}" exceeded maximum field size of ${MAX_FIELD_SIZE} bytes`,
+            );
+          }
+
+          totalBytes += fieldBytes;
+          if (totalBytes > maxTotal) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `Total multipart payload size exceeds maximum limit of ${maxTotal} bytes`,
+            );
+          }
+
+          const trimmed = val.trim();
+          let parsedVal: unknown = val;
+          if (
+            (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+            (trimmed.startsWith("[") && trimmed.endsWith("]"))
+          ) {
+            try {
+              parsedVal = sanitizeParsedJson(JSON.parse(val));
+            } catch {}
+          }
+
+          const existing = data[actualKey];
+          if (existing === undefined) {
+            data[actualKey] = parsedVal;
+          } else if (Array.isArray(existing)) {
+            existing.push(parsedVal);
+          } else {
+            data[actualKey] = [existing, parsedVal];
+          }
+        } else if (
+          val &&
+          typeof val === "object" &&
+          typeof (val as any).arrayBuffer === "function"
         ) {
-          try {
-            parsedVal = sanitizeParsedJson(JSON.parse(val));
-          } catch {}
-        }
+          if (!preAuthVerified && options.onBeforeFileSave) {
+            const routingFields: Record<string, string | string[]> = {};
+            const nsAll = formData.getAll("namespace");
+            const fnAll = formData.getAll("functionName");
+            if (nsAll.length === 1) routingFields.namespace = nsAll[0] as string;
+            else if (nsAll.length > 1) routingFields.namespace = nsAll as string[];
+            if (fnAll.length === 1) routingFields.functionName = fnAll[0] as string;
+            else if (fnAll.length > 1) routingFields.functionName = fnAll as string[];
 
-        const existing = data[actualKey];
-        if (existing === undefined) {
-          data[actualKey] = parsedVal;
-        } else if (Array.isArray(existing)) {
-          existing.push(parsedVal);
-        } else {
-          data[actualKey] = [existing, parsedVal];
-        }
-      } else if (
-        val &&
-        typeof val === "object" &&
-        typeof (val as any).arrayBuffer === "function"
-      ) {
-        if (!preAuthVerified && options.onBeforeFileSave) {
-          const routingFields: Record<string, string | string[]> = {};
-          const nsAll = formData.getAll("namespace");
-          const fnAll = formData.getAll("functionName");
-          if (nsAll.length === 1) routingFields.namespace = nsAll[0] as string;
-          else if (nsAll.length > 1) routingFields.namespace = nsAll as string[];
-          if (fnAll.length === 1) routingFields.functionName = fnAll[0] as string;
-          else if (fnAll.length > 1) routingFields.functionName = fnAll as string[];
+            await options.onBeforeFileSave(routingFields);
+            preAuthVerified = true;
+          }
 
-          await options.onBeforeFileSave(routingFields);
-          preAuthVerified = true;
-        }
+          totalFiles++;
+          if (totalFiles > MAX_FILES) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `Multipart request exceeded limit of ${MAX_FILES} files`,
+            );
+          }
+          // Web standard File or Blob instance
+          const fileObj = val as unknown as {
+            name?: string;
+            type?: string;
+            size: number;
+            arrayBuffer: () => Promise<ArrayBuffer>;
+          };
 
-        totalFiles++;
-        if (totalFiles > MAX_FILES) {
-          cleanupTempFiles(tempFilesToCleanup);
-          throw new AppError(
-            ErrorCode.PAYLOAD_TOO_LARGE,
-            `Multipart request exceeded limit of ${MAX_FILES} files`,
-          );
-        }
-        // Web standard File or Blob instance
-        const fileObj = val as unknown as {
-          name?: string;
-          type?: string;
-          size: number;
-          arrayBuffer: () => Promise<ArrayBuffer>;
-        };
+          const fileSize = fileObj.size ?? 0;
+          totalBytes += fileSize;
 
-        const fileSize = fileObj.size ?? 0;
-        totalBytes += fileSize;
+          if (fileSize > maxFile) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `File "${fileObj.name || "upload"}" exceeds single file size limit of ${maxFile} bytes`,
+            );
+          }
 
-        if (fileSize > maxFile) {
-          cleanupTempFiles(tempFilesToCleanup);
-          throw new AppError(
-            ErrorCode.PAYLOAD_TOO_LARGE,
-            `File "${fileObj.name || "upload"}" exceeds single file size limit of ${maxFile} bytes`,
-          );
-        }
+          if (totalBytes > maxTotal) {
+              throw new AppError(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              `Total multipart payload size exceeds maximum limit of ${maxTotal} bytes`,
+            );
+          }
 
-        if (totalBytes > maxTotal) {
-          cleanupTempFiles(tempFilesToCleanup);
-          throw new AppError(
-            ErrorCode.PAYLOAD_TOO_LARGE,
-            `Total multipart payload size exceeds maximum limit of ${maxTotal} bytes`,
-          );
-        }
+          const rawFilename = fileObj.name || "file";
+          const cleanFilename = path.basename(rawFilename).replace(/[\x00-\x1f\x7f/\\]/g, "_");
+          const rawMime =
+            fileObj.type && fileObj.type !== "application/octet-stream"
+              ? fileObj.type
+              : (mime.lookup(cleanFilename) || "application/octet-stream");
+          const detectedMime = rawMime.split(";")[0].trim().toLowerCase();
 
-        const rawFilename = fileObj.name || "file";
-        const cleanFilename = path.basename(rawFilename).replace(/[\x00-\x1f\x7f/\\]/g, "_");
-        const rawMime =
-          fileObj.type && fileObj.type !== "application/octet-stream"
-            ? fileObj.type
-            : (mime.lookup(cleanFilename) || "application/octet-stream");
-        const detectedMime = rawMime.split(";")[0].trim().toLowerCase();
+          const uniqueName = `${createId()}-${cleanFilename || "file"}`;
+          const savePath = path.join(tmpDir, uniqueName);
+          tempFilesToCleanup.push(savePath);
 
-        const uniqueName = `${createId()}-${cleanFilename || "file"}`;
-        const savePath = path.join(tmpDir, uniqueName);
-        tempFilesToCleanup.push(savePath);
+          const arrayBuffer = await fileObj.arrayBuffer();
+          if (signal.aborted) throw abortError(signal);
+          await fs.promises.mkdir(tmpDir, { recursive: true, mode: 0o700 });
+          if (signal.aborted) throw abortError(signal);
+          await fs.promises.writeFile(savePath, Buffer.from(arrayBuffer), { mode: 0o600 });
+          if (signal.aborted) throw abortError(signal);
 
-        const arrayBuffer = await fileObj.arrayBuffer();
-        await fs.promises.writeFile(savePath, Buffer.from(arrayBuffer), { mode: 0o600 });
+          const uploaded = new UploadedFile({
+            path: savePath,
+            filename: rawFilename,
+            mimeType: detectedMime,
+            byteLength: fileSize,
+          });
 
-        const uploaded = new UploadedFile({
-          path: savePath,
-          filename: rawFilename,
-          mimeType: detectedMime,
-          byteLength: fileSize,
-        });
-
-        const existing = data[actualKey];
-        if (existing === undefined) {
-          data[actualKey] = uploaded;
-        } else if (Array.isArray(existing)) {
-          existing.push(uploaded);
-        } else {
-          data[actualKey] = [existing, uploaded];
+          const existing = data[actualKey];
+          if (existing === undefined) {
+            data[actualKey] = uploaded;
+          } else if (Array.isArray(existing)) {
+            existing.push(uploaded);
+          } else {
+            data[actualKey] = [existing, uploaded];
+          }
         }
       }
-    }
+    } catch (error) { await cleanupTempFiles(tempFilesToCleanup); throw error; }
 
     return {
       kind: "multipart",

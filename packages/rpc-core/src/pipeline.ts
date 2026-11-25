@@ -4,7 +4,8 @@ import { AppError, ErrorCode, isAppError, toAppError } from "./errors";
 import { logRequestError, logRequestSuccess, logSystemError } from "./logger";
 import type { MiddlewareContext } from "./context";
 import type { Registry, RegisteredFunction } from "./registry";
-import { getHighResDurationMs, withTimeout } from "./utils/timing";
+import { getHighResDurationMs } from "./utils/timing";
+import { ExecutionScope } from "./utils/execution";
 import { validateSchema } from "./utils/typebox";
 import { getGlobalWorkerPool } from "./workers/worker-pool";
 
@@ -16,6 +17,7 @@ export interface PipelineOptions {
   registry: Registry;
   timeoutMs?: number;
   skipMiddlewares?: boolean;
+  execution?: ExecutionScope;
 }
 
 export interface PipelineSuccessResult<T = unknown> {
@@ -80,12 +82,14 @@ export async function executeMiddlewareChain(
   headers: Record<string, unknown>,
   key: string,
   startTime?: [number, number],
+  execution?: ExecutionScope,
 ): Promise<MiddlewareContext> {
   const reqStartTime = startTime ?? process.hrtime();
   const requestId = context.requestId;
   let currentContext: MiddlewareContext = context;
 
   for (const mwConfig of fnEntry.middlewares) {
+    execution?.throwIfAborted();
     const mwEntry = registry.middlewares.get(mwConfig.name);
     if (!mwEntry) {
       logSystemError(
@@ -118,7 +122,7 @@ export async function executeMiddlewareChain(
         )
       : mwOptions;
 
-    const mwResult = await mwEntry.run(
+    const invoke = () => mwEntry.run(
       {
         headers: preparedMwHeaders as Record<string, unknown>,
         options: validatedOptions,
@@ -132,9 +136,10 @@ export async function executeMiddlewareChain(
       },
       currentContext,
     );
+    const mwResult = execution ? await execution.run(invoke) : await invoke();
 
     if (mwResult && typeof mwResult === "object") {
-      currentContext = mwResult as MiddlewareContext;
+      currentContext = execution ? { ...mwResult, signal: execution.signal } as MiddlewareContext : mwResult as MiddlewareContext;
     }
   }
 
@@ -144,6 +149,16 @@ export async function executeMiddlewareChain(
 export async function runPipeline<T = unknown>(
   options: PipelineOptions,
 ): Promise<PipelineSuccessResult<T>> {
+  const execution = options.execution ?? new ExecutionScope(options.context.signal, options.timeoutMs, `Function ${options.key}`);
+  try {
+    execution.throwIfAborted();
+    return await executePipeline<T>({ ...options, execution, context: { ...options.context, signal: execution.signal } });
+  } finally {
+    if (!options.execution) await execution.finish();
+  }
+}
+
+async function executePipeline<T>(options: PipelineOptions & { execution: ExecutionScope }): Promise<PipelineSuccessResult<T>> {
   const startTime = process.hrtime();
   const { key, registry, context } = options;
   const requestId = context.requestId;
@@ -164,7 +179,7 @@ export async function runPipeline<T = unknown>(
 
   // 1. Execute middleware chain (unless already executed during header-based streaming phase)
   if (!options.skipMiddlewares) {
-    currentContext = await executeMiddlewareChain(fnEntry, registry, context, headers, key, startTime);
+    currentContext = await executeMiddlewareChain(fnEntry, registry, context, headers, key, startTime, options.execution);
   }
 
   // 2. Validate function headers
@@ -187,12 +202,6 @@ export async function runPipeline<T = unknown>(
   }
 
   // 5. Execute function (Worker thread or main thread with timeout)
-  const timeoutMs =
-    options.timeoutMs ??
-    (process.env.API_REQUEST_TIMEOUT_MS
-      ? Number(process.env.API_REQUEST_TIMEOUT_MS)
-      : 30000);
-
   let rawResult: unknown;
 
   if (fnEntry.worker) {
@@ -204,19 +213,17 @@ export async function runPipeline<T = unknown>(
       serializableContext[k] = v;
     }
 
-    const workerPromise = getGlobalWorkerPool().run(
+    rawResult = await options.execution.run(() => getGlobalWorkerPool().run(
       fnEntry.filePath,
       validatedInput,
       serializableContext,
-    );
-    rawResult = await withTimeout(workerPromise, timeoutMs, `Function ${key}`);
+      undefined,
+      options.execution.signal,
+    ));
   } else {
-    rawResult = await withTimeout(
-      fnEntry.run(validatedInput, currentContext),
-      timeoutMs,
-      `Function ${key}`,
-    );
+    rawResult = await options.execution.run(() => fnEntry.run(validatedInput, currentContext));
   }
+  options.execution.throwIfAborted();
 
   // 6. Validate function output
   let validatedOutput = rawResult;

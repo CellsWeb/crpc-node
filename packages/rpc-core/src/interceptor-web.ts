@@ -9,6 +9,7 @@ import { normalizeWebHeaders, parseWebRequest } from "./request/web";
 import type { ParsedRpcRequest } from "./request";
 import { safeJsonStringify } from "./utils/json";
 import { getHighResDurationMs } from "./utils/timing";
+import { ExecutionScope } from "./utils/execution";
 
 import type { TelemetryHook } from "./telemetry";
 
@@ -32,8 +33,10 @@ export async function handleWebRpcRequest(
   let parsedPayload: ParsedRpcRequest | undefined;
   let requestId = "unknown";
   let fnKey = "unknown";
+  const execution = new ExecutionScope(request.signal);
 
   try {
+    execution.throwIfAborted();
     const contentType = request.headers.get("content-type") || "";
     const isMultipart = contentType.toLowerCase().includes("multipart/form-data");
     const reqHeaders = normalizeWebHeaders(request.headers);
@@ -78,13 +81,14 @@ export async function handleWebRpcRequest(
 
         context = buildWebContext(request, namespace, functionName, {
           trustProxy: options.trustProxy,
-          trustedProxies: options.trustedProxies,
+        trustedProxies: options.trustedProxies,
+        signal: execution.signal,
         });
         requestId = context.requestId;
 
         // Run middlewares NOW. If auth/rateLimit fails, it throws immediately.
         // Zero file bytes are read or parsed.
-        context = await executeMiddlewareChain(fnEntry, registry, context, reqHeaders, fnKey, startTime);
+        context = await executeMiddlewareChain(fnEntry, registry, context, reqHeaders, fnKey, startTime, execution);
         skipPipelineMiddlewares = true;
       }
     }
@@ -129,18 +133,24 @@ export async function handleWebRpcRequest(
       context = buildWebContext(request, namespace, functionName, {
         trustProxy: options.trustProxy,
         trustedProxies: options.trustedProxies,
+        signal: execution.signal,
       });
       requestId = context.requestId;
 
-      context = await executeMiddlewareChain(fnEntry, registry, context, reqHeaders, fnKey, startTime);
+      context = await executeMiddlewareChain(fnEntry, registry, context, reqHeaders, fnKey, startTime, execution);
       skipPipelineMiddlewares = true;
     };
 
-    parsedPayload = await parseWebRequest(request, {
-      maxMultipartBytes: options.maxMultipartBytes,
-      maxSingleFileBytes: options.maxSingleFileBytes,
-      maxJsonBytes: options.maxJsonBytes,
-      onBeforeFileSave,
+    parsedPayload = await execution.run(async () => {
+      const parsed = await parseWebRequest(request, {
+        maxMultipartBytes: options.maxMultipartBytes,
+        maxSingleFileBytes: options.maxSingleFileBytes,
+        maxJsonBytes: options.maxJsonBytes,
+        onBeforeFileSave,
+        signal: execution.signal,
+      });
+      parsedPayload = parsed;
+      return parsed;
     });
     const { namespace, functionName, data, kind } = parsedPayload;
 
@@ -164,6 +174,7 @@ export async function handleWebRpcRequest(
       context = buildWebContext(request, namespace, functionName, {
         trustProxy: options.trustProxy,
         trustedProxies: options.trustedProxies,
+        signal: execution.signal,
       });
       requestId = context.requestId;
     }
@@ -190,6 +201,7 @@ export async function handleWebRpcRequest(
       context,
       registry,
       skipMiddlewares: skipPipelineMiddlewares,
+      execution,
     });
 
     const payload = safeJsonStringify({
@@ -272,8 +284,7 @@ export async function handleWebRpcRequest(
       },
     });
   } finally {
-    if (parsedPayload?.tempFilesToCleanup && parsedPayload.tempFilesToCleanup.length > 0) {
-      cleanupTempFiles(parsedPayload.tempFilesToCleanup);
-    }
+    if (execution.signal.aborted && !request.bodyUsed) void request.body?.cancel(execution.signal.reason).catch(() => {});
+    await execution.finish(() => cleanupTempFiles(parsedPayload?.tempFilesToCleanup ?? []));
   }
 }

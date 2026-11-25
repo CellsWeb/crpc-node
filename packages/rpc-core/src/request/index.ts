@@ -17,6 +17,7 @@ export async function parseRpcRequest(
   options?: {
     maxMultipartBytes?: number;
     maxSingleFileBytes?: number;
+    signal?: AbortSignal;
     onBeforeFileSave?: (fields: Record<string, string | string[]>) => Promise<void>;
   },
 ): Promise<ParsedRpcRequest> {
@@ -28,7 +29,7 @@ export async function parseRpcRequest(
   const kind = detectRequestKind(contentType);
 
   if (kind === "json") {
-    const parsed = await parseJsonRequest(req);
+    const parsed = await parseJsonRequest(req, undefined, options?.signal);
     return {
       kind: "json",
       namespace: parsed.namespace,
@@ -44,6 +45,7 @@ export async function parseRpcRequest(
       options?.maxMultipartBytes,
       options?.maxSingleFileBytes,
       options?.onBeforeFileSave,
+      options?.signal,
     );
     return {
       kind: "multipart",

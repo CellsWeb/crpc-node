@@ -8,6 +8,7 @@ import { parseRpcRequest, type ParsedRpcRequest } from "./request";
 import { cleanupTempFiles } from "./request/multipart";
 import type { Registry } from "./registry";
 import { getHighResDurationMs } from "./utils/timing";
+import { ExecutionScope, bindNodeCancellation } from "./utils/execution";
 import { safeJsonStringify } from "./utils/json";
 import { executeMiddlewareChain, runPipeline } from "./pipeline";
 import type { TelemetryEvent, TelemetryHook } from "./telemetry";
@@ -30,6 +31,9 @@ export async function handleApiRequest(
   let clientIp = "unknown";
 
   const responseObj = res.raw ?? res;
+  const canWrite = () => !responseObj.writableEnded && !responseObj.destroyed && !responseObj.aborted;
+  const execution = new ExecutionScope((req.raw ?? req).signal);
+  const detachCancellation = bindNodeCancellation(req, res, execution);
   if (typeof res.hijack === "function" && !responseObj.headersSent) {
     try {
       res.hijack();
@@ -37,6 +41,7 @@ export async function handleApiRequest(
   }
 
   try {
+    execution.throwIfAborted();
     clientIp = extractClientIp(req, options?.trustProxy, options?.trustedProxies);
     const rawHeaders = (req.headers ?? req.raw?.headers ?? {}) as Record<string, unknown>;
     const getHeader = (k: string): string | undefined => {
@@ -87,12 +92,13 @@ export async function handleApiRequest(
         context = buildContext(req, namespace, functionName, {
           trustProxy: options?.trustProxy,
           trustedProxies: options?.trustedProxies,
+          signal: execution.signal,
         });
         requestId = context.requestId;
 
         // Run middlewares NOW. If auth/rateLimit fails, it throws immediately.
         // Zero file bytes are read or parsed.
-        context = await executeMiddlewareChain(fnEntry, registry, context, rawHeaders, fnKey, startTime);
+        context = await executeMiddlewareChain(fnEntry, registry, context, rawHeaders, fnKey, startTime, execution);
         skipPipelineMiddlewares = true;
       }
     }
@@ -136,15 +142,20 @@ export async function handleApiRequest(
 
       context = buildContext(req, namespace, functionName, {
         trustProxy: options?.trustProxy,
-        trustedProxies: options?.trustedProxies,
+          trustedProxies: options?.trustedProxies,
+          signal: execution.signal,
       });
       requestId = context.requestId;
 
-      context = await executeMiddlewareChain(fnEntry, registry, context, rawHeaders, fnKey, startTime);
+      context = await executeMiddlewareChain(fnEntry, registry, context, rawHeaders, fnKey, startTime, execution);
       skipPipelineMiddlewares = true;
     };
 
-    parsedPayload = await parseRpcRequest(req, { onBeforeFileSave });
+    parsedPayload = await execution.run(async () => {
+      const parsed = await parseRpcRequest(req, { onBeforeFileSave, signal: execution.signal });
+      parsedPayload = parsed; // Transfer ownership even if cancellation won the response race.
+      return parsed;
+    });
     const { namespace, functionName, data } = parsedPayload;
 
     if (headerRoutingTarget) {
@@ -166,7 +177,8 @@ export async function handleApiRequest(
     if (!context) {
       context = buildContext(req, namespace, functionName, {
         trustProxy: options?.trustProxy,
-        trustedProxies: options?.trustedProxies,
+          trustedProxies: options?.trustedProxies,
+          signal: execution.signal,
       });
       requestId = context.requestId;
     }
@@ -197,6 +209,7 @@ export async function handleApiRequest(
       context,
       registry,
       skipMiddlewares: skipPipelineMiddlewares,
+      execution,
     });
 
     const payload = safeJsonStringify({
@@ -208,7 +221,7 @@ export async function handleApiRequest(
       },
     });
 
-    if (!responseObj.headersSent) {
+    if (canWrite() && !responseObj.headersSent) {
       responseObj.statusCode = 200;
       if (typeof responseObj.setHeader === "function") {
         responseObj.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -218,7 +231,7 @@ export async function handleApiRequest(
         responseObj.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
       }
     }
-    if (!responseObj.writableEnded) {
+    if (canWrite()) {
       responseObj.end(payload);
     }
 
@@ -252,7 +265,7 @@ export async function handleApiRequest(
       ? mapErrorCodeToHttpStatus(appErr.code)
       : 200;
 
-    if (!responseObj.headersSent) {
+    if (canWrite() && !responseObj.headersSent) {
       responseObj.statusCode = statusCode;
       if (typeof responseObj.setHeader === "function") {
         responseObj.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -262,7 +275,7 @@ export async function handleApiRequest(
         responseObj.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
       }
     }
-    if (!responseObj.writableEnded) {
+    if (canWrite()) {
       responseObj.end(safeJsonStringify(clientPayload));
     }
 
@@ -283,8 +296,7 @@ export async function handleApiRequest(
       } catch {}
     }
   } finally {
-    if (parsedPayload?.tempFilesToCleanup && parsedPayload.tempFilesToCleanup.length > 0) {
-      cleanupTempFiles(parsedPayload.tempFilesToCleanup);
-    }
+    await execution.finish(() => cleanupTempFiles(parsedPayload?.tempFilesToCleanup ?? []));
+    detachCancellation();
   }
 }

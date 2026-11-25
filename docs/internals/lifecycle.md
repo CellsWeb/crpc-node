@@ -63,13 +63,13 @@ runPipeline receives the **internal** skipMiddlewares marker only because that
 chain already ran during intake. It still validates function headers/input and
 output. The marker is not a remote request option and must not become an auth
 bypass. Parser failures clean partially created files; successful parse results
-transfer cleanup paths to the interceptor's finally block.
+transfer cleanup paths to the interceptor's execution scope.
 
 ## Fetch and in-memory paths
 
 CoreRPC.fetch parses a URL and gives its pathname to the docs renderer. RPC
 requests go through handleWebRpcRequest and parseWebRequest, then the same
-runPipeline. Fetch formData() may buffer before files are inspected; its pre-file
+runPipeline. Fetch formData() buffers a bounded input stream before files are inspected; its pre-file
 callback protects application-owned writes, not runtime/network buffering.
 
 CoreRPC.execute builds an in-process context and calls runPipeline directly,
@@ -89,3 +89,24 @@ may make a structured response impossible; draining remains bounded.
 To extend intake, change the relevant parser and both transport wrappers only as
 needed. To change execution, start in pipeline.ts and verify native/Fetch/execute,
 pre-auth deduplication and output failures. See the [test map](testing.md).
+
+## P2-A candidate: response lifetime versus execution lifetime
+
+The unpublished candidate starts one deadline at RPC intake, including body reads
+and middleware. `API_REQUEST_TIMEOUT_MS` defaults to30000ms; a value at or below0
+disables it. Timeout aborts the context signal with the existing timeout error.
+Native request/response/socket disconnects and Fetch Request.signal also abort it.
+No later pipeline phase starts after cancellation. Middleware stays sequential.
+
+An internal ExecutionScope tracks actual middleware, parser and handler promises,
+separately from the response deadline. A timeout can respond promptly, while
+request-owned uploads remain available until running work settles; only then are
+they unlinked. Parser errors clean partial files after outstanding writes settle.
+Worker cancellation waits for thread termination before releasing its files.
+In-memory caller-owned files are not automatically adopted or deleted.
+
+Main-thread handlers must cooperate with ctx.signal. JavaScript cannot forcibly
+stop an uncooperative function or interrupt a synchronous loop. A forever-pending
+returned promise may retain its uploads; detached/unawaited work is not tracked.
+Copy files into application-owned storage before starting background work. A
+canceled response does not undo side effects or authorize automatic retries.
