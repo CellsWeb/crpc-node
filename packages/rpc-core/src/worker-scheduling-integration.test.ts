@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoreRPC } from "./core-rpc";
 import { getGlobalWorkerPool, shutdownGlobalWorkerPool } from "./workers/worker-pool";
 
@@ -60,4 +60,47 @@ describe("RES-01/02 worker HTTP integration", () => {
       expect(Atomics.load(rpcState, 0)).toBe(0);
     } finally { Atomics.store(state, 1, 1); Atomics.notify(state, 1); await f.app.close(); await Promise.allSettled(blocks); }
   });
+  it("unlinks an active canceled worker's upload only after its thread has exited", async () => {
+    process.env.API_REQUEST_TIMEOUT_MS = "0";
+    const f = await fixture(`export async function run(data, context) {
+      await data.file.toBuffer();
+      Atomics.store(context.rpcState, 0, 1);
+      Atomics.wait(context.rpcState, 1, 0, 5000);
+      return true;
+    }`, "multipart/form-data");
+    const tmp = path.join(f.root, "uploads"); process.env.UPLOAD_TMP_DIR = tmp;
+    const rpcState = new Int32Array(new SharedArrayBuffer(8));
+    const registry = await f.app.getRegistry();
+    registry.middlewares.set("testState", { name: "testState", filePath: "/fixture", run: async (_, ctx) => ({ ...ctx, rpcState }) });
+    registry.functions.get("jobs.run")!.middlewares = [{ name: "testState" }];
+    const pool = getGlobalWorkerPool();
+    const controller = new AbortController();
+    const originalUnlink = fs.unlink;
+    const threadIdsAtUnlink: number[] = [];
+    let active: { threadId: number } | undefined;
+    const spy = vi.spyOn(fs, "unlink").mockImplementation(async target => {
+      if (String(target).startsWith(tmp + path.sep)) threadIdsAtUnlink.push(active?.threadId ?? -2);
+      return originalUnlink(target);
+    });
+    try {
+      const body = new FormData(); body.set("namespace", "jobs"); body.set("functionName", "run");
+      body.set("file", new Blob(["owned until exit"]), "active.bin");
+      const response = f.app.fetch(new Request("http://localhost/rpc", { method: "POST", body, signal: controller.signal }));
+      await expect.poll(() => Atomics.load(rpcState, 0)).toBe(1);
+      // Observe the real worker, without substituting termination or file I/O.
+      active = (pool as unknown as { activeTasks: Map<{ threadId: number }, unknown> }).activeTasks.keys().next().value;
+      expect(active?.threadId).toBeGreaterThan(0);
+      expect(await fs.readdir(tmp)).toHaveLength(1);
+      controller.abort();
+      expect(await (await response).json()).toMatchObject({ status: "error", code: "internal_error" });
+      await expect.poll(() => threadIdsAtUnlink.length).toBe(1);
+      expect(threadIdsAtUnlink).toEqual([-1]);
+      await expect.poll(async () => (await fs.readdir(tmp)).length).toBe(0);
+      expect(Atomics.load(rpcState, 0)).toBe(1);
+    } finally {
+      controller.abort(); Atomics.store(rpcState, 1, 1); Atomics.notify(rpcState, 1);
+      await f.app.close(); spy.mockRestore();
+    }
+  });
+
 });
