@@ -3,6 +3,7 @@ import os from "node:os";
 import { createId } from "@paralleldrive/cuid2";
 import { AppError, ErrorCode } from "../errors";
 import { UploadedFile } from "../uploads/types";
+import { abortError } from "../utils/abort";
 
 export type WorkerTransferList = Parameters<Worker["postMessage"]>[1];
 
@@ -104,193 +105,132 @@ function uploadPaths(input: unknown): (string | number)[][] {
   return paths;
 }
 
+type ScheduledTask = WorkerTask & { signal?: AbortSignal; onAbort?: () => void; settled: boolean };
+
 export class WorkerPool {
   private workers: Worker[] = [];
   private idleWorkers: Worker[] = [];
-  private taskQueue: WorkerTask[] = [];
-  private activeTasks = new Map<Worker, WorkerTask>();
+  private taskQueue: ScheduledTask[] = [];
+  private activeTasks = new Map<Worker, ScheduledTask>();
+  private retiring = new Map<Worker, Promise<void>>();
   private size: number;
+  private maxQueueSize: number;
   private isTerminated = false;
 
-  constructor(size?: number) {
+  constructor(size?: number, maxQueueSize?: number) {
     const cpus = os.cpus().length || 4;
     this.size = size ?? Math.max(2, Math.min(cpus - 1, 8));
+    this.maxQueueSize = maxQueueSize ?? (process.env.API_WORKER_MAX_QUEUE_SIZE?.trim() ? Number(process.env.API_WORKER_MAX_QUEUE_SIZE) : 1000);
+    if (!Number.isSafeInteger(this.size) || this.size < 1) throw new Error("Worker size must be a positive integer");
+    if (!Number.isSafeInteger(this.maxQueueSize) || this.maxQueueSize < 0) throw new Error("Worker queue size must be a finite nonnegative integer");
+  }
+
+  private settle(task: ScheduledTask, kind: "resolve" | "reject", value: unknown): void {
+    if (task.settled) return;
+    task.settled = true;
+    if (task.onAbort) task.signal?.removeEventListener("abort", task.onAbort);
+    if (kind === "resolve") task.resolve(value); else task.reject(value);
   }
 
   private initWorker(): Worker {
-    const worker = new Worker(WORKER_SCRIPT, {
-      eval: true,
-      execArgv: process.execArgv,
+    const worker = new Worker(WORKER_SCRIPT, { eval: true, execArgv: process.execArgv });
+    worker.on("message", (msg: { id: string; status: "ok" | "error"; result?: unknown; message?: string; code?: string; details?: unknown }) => {
+      if (this.retiring.has(worker)) return;
+      const task = this.activeTasks.get(worker);
+      if (!task || task.id !== msg.id) return;
+      this.activeTasks.delete(worker);
+      if (msg.status === "ok") this.settle(task, "resolve", msg.result);
+      else this.settle(task, "reject", new AppError((msg.code as ErrorCode) || ErrorCode.INTERNAL_ERROR, msg.message ?? "Worker execution failed", msg.details));
+      if (!this.isTerminated) { this.idleWorkers.push(worker); this.dispatchNext(); }
     });
-
-    worker.on("message", (msg: {
-      id: string;
-      status: "ok" | "error";
-      result?: unknown;
-      message?: string;
-      code?: string;
-      details?: unknown;
-    }) => {
-      const activeTask = this.activeTasks.get(worker);
-      if (activeTask && activeTask.id === msg.id) {
-        this.activeTasks.delete(worker);
-        if (msg.status === "ok") {
-          activeTask.resolve(msg.result);
-        } else {
-          activeTask.reject(
-            new AppError(
-              (msg.code as ErrorCode) || ErrorCode.INTERNAL_ERROR,
-              msg.message ?? "Worker execution failed",
-              msg.details,
-            ),
-          );
-        }
-      }
-
-      if (!this.isTerminated) {
-        this.idleWorkers.push(worker);
-        this.dispatchNext();
-      }
+    worker.on("error", (error: Error) => {
+      void this.retireWorker(worker, new AppError(ErrorCode.INTERNAL_ERROR, `Worker error during execution: ${error.message}`));
     });
-
-    worker.on("error", (err: Error) => {
-      const activeTask = this.activeTasks.get(worker);
-      if (activeTask) {
-        this.activeTasks.delete(worker);
-        activeTask.reject(
-          new AppError(
-            ErrorCode.INTERNAL_ERROR,
-            `Worker error during execution: ${err?.message ?? String(err)}`,
-          ),
-        );
-      }
-      this.removeAndReplaceWorker(worker);
-    });
-
     worker.on("exit", (code) => {
-      const activeTask = this.activeTasks.get(worker);
-      if (activeTask) {
-        this.activeTasks.delete(worker);
-        activeTask.reject(
-          new AppError(
-            ErrorCode.INTERNAL_ERROR,
-            `Worker thread exited unexpectedly with code ${code}`,
-          ),
-        );
-      }
-      if (!this.isTerminated) {
-        this.removeAndReplaceWorker(worker);
+      if (!this.retiring.has(worker) && this.workers.includes(worker)) {
+        void this.retireWorker(worker, new AppError(ErrorCode.INTERNAL_ERROR, `Worker thread exited unexpectedly with code ${code}`));
       }
     });
-
     return worker;
   }
 
-  private removeAndReplaceWorker(worker: Worker): void {
-    const index = this.workers.indexOf(worker);
-    if (index !== -1) {
-      this.workers.splice(index, 1);
-    }
-    const idleIndex = this.idleWorkers.indexOf(worker);
-    if (idleIndex !== -1) {
-      this.idleWorkers.splice(idleIndex, 1);
-    }
+  // Retain the slot until exit. A rejected task must no longer be accessing its
+  // uploads, and late error/exit events must never replace the same worker twice.
+  private retireWorker(worker: Worker, reason: unknown): Promise<void> {
+    const existing = this.retiring.get(worker); if (existing) return existing;
+    const task = this.activeTasks.get(worker);
     this.activeTasks.delete(worker);
-
-    if (!this.isTerminated) {
-      const newWorker = this.initWorker();
-      this.workers.push(newWorker);
-      this.idleWorkers.push(newWorker);
-      this.dispatchNext();
-    }
+    this.idleWorkers = this.idleWorkers.filter((candidate) => candidate !== worker);
+    const stopped = worker.terminate().then(() => undefined, () => undefined).then(() => {
+      this.workers = this.workers.filter((candidate) => candidate !== worker);
+      this.retiring.delete(worker);
+      if (task) this.settle(task, "reject", reason);
+      if (!this.isTerminated) {
+        try { this.ensureWorkers(); this.dispatchNext(); }
+        catch (error) {
+          for (const queued of this.taskQueue) this.settle(queued, "reject", error);
+          this.taskQueue = [];
+        }
+      }
+    });
+    this.retiring.set(worker, stopped);
+    return stopped;
   }
 
   private ensureWorkers(): void {
-    while (this.workers.length < this.size) {
-      const worker = this.initWorker();
-      this.workers.push(worker);
-      this.idleWorkers.push(worker);
+    while (!this.isTerminated && this.workers.length < this.size) {
+      const worker = this.initWorker(); this.workers.push(worker); this.idleWorkers.push(worker);
     }
+  }
+
+  private cancelTask(task: ScheduledTask): void {
+    if (task.settled || !task.signal) return;
+    const reason = abortError(task.signal);
+    const index = this.taskQueue.indexOf(task);
+    if (index >= 0) { this.taskQueue.splice(index, 1); this.settle(task, "reject", reason); return; }
+    for (const [worker, active] of this.activeTasks) {
+      if (active === task) { void this.retireWorker(worker, reason); return; }
+    }
+    this.settle(task, "reject", reason);
   }
 
   private dispatchNext(): void {
-    if (this.isTerminated || this.taskQueue.length === 0 || this.idleWorkers.length === 0) {
-      return;
-    }
-
-    const task = this.taskQueue.shift()!;
-    const worker = this.idleWorkers.shift()!;
-    this.activeTasks.set(worker, task);
-
-    try {
-      const payload = {
-        id: task.id,
-        filePath: task.filePath,
-        input: task.input,
-        context: task.context,
-        uploadPaths: uploadPaths(task.input),
-      };
-      if (task.transferList && task.transferList.length > 0) {
-        worker.postMessage(payload, task.transferList);
-      } else {
-        worker.postMessage(payload);
+    while (!this.isTerminated && this.taskQueue.length && this.idleWorkers.length) {
+      const task = this.taskQueue.shift()!;
+      if (task.signal?.aborted) { this.settle(task, "reject", abortError(task.signal)); continue; }
+      const worker = this.idleWorkers.shift()!; this.activeTasks.set(worker, task);
+      try {
+        const payload = { id: task.id, filePath: task.filePath, input: task.input, context: task.context, uploadPaths: uploadPaths(task.input) };
+        if (task.transferList?.length) worker.postMessage(payload, task.transferList); else worker.postMessage(payload);
+      } catch (error) {
+        this.activeTasks.delete(worker); this.idleWorkers.push(worker);
+        this.settle(task, "reject", new AppError(ErrorCode.INTERNAL_ERROR, `Failed to post message to worker: ${(error as Error)?.message ?? String(error)}`));
       }
-    } catch (err) {
-      this.activeTasks.delete(worker);
-      this.idleWorkers.push(worker);
-      task.reject(
-        new AppError(
-          ErrorCode.INTERNAL_ERROR,
-          `Failed to post message to worker: ${(err as Error)?.message ?? String(err)}`,
-        ),
-      );
-      this.dispatchNext();
     }
   }
 
-  public async run<T = unknown>(
-    filePath: string,
-    input: unknown,
-    context: Record<string, unknown>,
-    transferList?: WorkerTransferList,
-  ): Promise<T> {
-    if (this.isTerminated) {
-      throw new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool has been terminated");
-    }
-
+  public async run<T = unknown>(filePath: string, input: unknown, context: Record<string, unknown>, transferList?: WorkerTransferList, signal?: AbortSignal): Promise<T> {
+    if (signal?.aborted) throw abortError(signal);
+    if (this.isTerminated) throw new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool has been terminated");
     this.ensureWorkers();
-
+    if (!this.idleWorkers.length && this.taskQueue.length >= this.maxQueueSize) throw new AppError(ErrorCode.QUEUE_FULL, "Worker queue is full");
     return new Promise<T>((resolve, reject) => {
-      const task: WorkerTask = {
-        id: createId(),
-        filePath,
-        input,
-        context,
-        resolve: resolve as (val: unknown) => void,
-        reject,
-        transferList,
-      };
-
-      this.taskQueue.push(task);
-      this.dispatchNext();
+      const task: ScheduledTask = { id: createId(), filePath, input, context, resolve: resolve as (value: unknown) => void, reject, transferList, signal, settled: false };
+      if (signal) {
+        task.onAbort = () => this.cancelTask(task);
+        signal.addEventListener("abort", task.onAbort, { once: true });
+        if (signal.aborted) { this.cancelTask(task); return; }
+      }
+      this.taskQueue.push(task); this.dispatchNext();
     });
   }
 
   public async terminate(): Promise<void> {
     this.isTerminated = true;
-    for (const task of this.taskQueue) {
-      task.reject(new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool terminated before task could run"));
-    }
+    for (const task of this.taskQueue) this.settle(task, "reject", new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool terminated before task could run"));
     this.taskQueue = [];
-
-    for (const [worker, task] of this.activeTasks.entries()) {
-      task.reject(new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool terminated during task execution"));
-    }
-    this.activeTasks.clear();
-
-    await Promise.all(this.workers.map((w) => w.terminate()));
-    this.workers = [];
-    this.idleWorkers = [];
+    await Promise.all(this.workers.map((worker) => this.retireWorker(worker, new AppError(ErrorCode.INTERNAL_ERROR, "Worker pool terminated during task execution"))));
+    this.workers = []; this.idleWorkers = [];
   }
 }
 

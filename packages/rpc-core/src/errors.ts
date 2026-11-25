@@ -11,6 +11,7 @@ export enum ErrorCode {
   INTERNAL_ERROR = "internal_error",
   TIMEOUT = "timeout",
   PAYLOAD_TOO_LARGE = "payload_too_large",
+  QUEUE_FULL = "queue_full",
 }
 
 export interface ClientErrorPayload {
@@ -97,6 +98,8 @@ export function mapErrorCodeToHttpStatus(code: string): number {
       return 409;
     case ErrorCode.PAYLOAD_TOO_LARGE:
       return 413;
+    case ErrorCode.QUEUE_FULL:
+      return 503;
     case ErrorCode.RATE_LIMITED:
       return 429;
     case ErrorCode.TIMEOUT:
