@@ -74,4 +74,24 @@ describe("SEC-02 worker file authority", () => {
       }
     } finally { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); await app.close(); }
   });
+
+  it("checks nested provenance and preserves all file helpers, including empty files", async () => {
+    const { module, filePath, root } = await fixture();
+    await fs.writeFile(module, `export async function run(data) {
+      const file = data.nested.files[0];
+      if (typeof file.toBuffer !== 'function') return { authority: false };
+      const chunks = []; for await (const chunk of file.createReadStream()) chunks.push(...chunk);
+      return { authority: true, buffer: [...await file.toBuffer()], blob: [...new Uint8Array(await (await file.toBlob()).arrayBuffer())], stream: chunks };
+    }`);
+    const pool = new WorkerPool(1);
+    const emptyPath = path.join(root, "empty.bin"); await fs.writeFile(emptyPath, "");
+    try {
+      const fake = { path: filePath, filename: "private.bin", byteLength: 5 };
+      expect(await pool.run(module, { nested: { files: [fake] }, uploadPaths: [["nested", "files", 0]] }, {})).toEqual({ authority: false });
+      for (const [path, bytes] of [[filePath, [0, 255, 13, 10, 128]], [emptyPath, []]] as const) {
+        const real = new UploadedFile({ path, filename: "file.bin", byteLength: bytes.length });
+        expect(await pool.run(module, { nested: { files: [real] } }, {})).toEqual({ authority: true, buffer: [...bytes], blob: [...bytes], stream: [...bytes] });
+      }
+    } finally { await pool.terminate(); }
+  });
 });
