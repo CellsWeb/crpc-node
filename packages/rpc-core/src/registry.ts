@@ -94,6 +94,19 @@ export interface Registry {
   middlewares: Map<string, RegisteredMiddleware>;
 }
 
+class RegistryIntegrityError extends Error {}
+
+function validateIntegrity(registry: Registry): void {
+  for (const [key, fn] of registry.functions) {
+    for (const attachment of fn.middlewares) {
+      if (!attachment || typeof attachment.name !== "string" || !attachment.name ||
+          typeof registry.middlewares.get(attachment.name)?.run !== "function") {
+        throw new RegistryIntegrityError(`Registry integrity: function "${key}" requires registered middleware "${attachment?.name ?? "(invalid attachment)"}"`);
+      }
+    }
+  }
+}
+
 export async function buildRegistry(options: {
   functionsDir?: string;
   middlewaresDir?: string;
@@ -189,7 +202,7 @@ export async function buildRegistry(options: {
             constantsMod = await import(toImportUrl(constantsPath));
           } catch (cErr) {
             logSystemError(`Failed to load middleware constants from ${constantsPath}`, cErr);
-            if (strict) throw cErr;
+            throw new RegistryIntegrityError(`Failed to load middleware constants from ${constantsPath}`, { cause: cErr });
           }
         }
 
@@ -210,11 +223,11 @@ export async function buildRegistry(options: {
         });
       } catch (err) {
         logSystemError(`Failed to load middleware from ${filePath}`, err);
-        if (strict) throw err;
+        throw new RegistryIntegrityError(`Failed to load middleware from ${filePath}`, { cause: err });
       }
     }
   } catch (err) {
-    if (strict) throw err;
+    if (strict || err instanceof RegistryIntegrityError) throw err;
   }
 
   // 2. Discover RPC Functions
@@ -258,7 +271,7 @@ export async function buildRegistry(options: {
             constantsMod = await import(toImportUrl(constantsPath));
           } catch (cErr) {
             logSystemError(`Failed to load constants from ${constantsPath}`, cErr);
-            if (strict) throw cErr;
+            throw new RegistryIntegrityError(`Failed to load function constants from ${constantsPath}`, { cause: cErr });
           }
         }
 
@@ -278,7 +291,7 @@ export async function buildRegistry(options: {
             middlewaresMod = await import(toImportUrl(middlewaresPath));
           } catch (mErr) {
             logSystemError(`Failed to load middlewares from ${middlewaresPath}`, mErr);
-            if (strict) throw mErr;
+            throw new RegistryIntegrityError(`Failed to load middlewares from ${middlewaresPath}`, { cause: mErr });
           }
         }
 
@@ -312,18 +325,23 @@ export async function buildRegistry(options: {
               middlewaresMod.default ??
               fnMod.middlewares ??
               constantsMod.middlewares;
-            return Array.isArray(raw) ? raw : [];
+            if (raw !== undefined && !Array.isArray(raw)) {
+              throw new RegistryIntegrityError(`Invalid middlewares declaration for function "${key}": expected an array`);
+            }
+            return raw ?? [];
           })(),
           run: runFn,
         });
       } catch (err) {
         logSystemError(`Failed to load function from ${filePath}`, err);
-        if (strict) throw err;
+        if (strict || err instanceof RegistryIntegrityError) throw err;
       }
     }
   } catch (err) {
-    if (strict) throw err;
+    if (strict || err instanceof RegistryIntegrityError) throw err;
   }
 
-  return { functions, middlewares };
+  const registry = { functions, middlewares };
+  validateIntegrity(registry);
+  return registry;
 }

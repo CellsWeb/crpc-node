@@ -38,9 +38,16 @@ metadata.worker alone does not activate worker execution. Middleware attachments
 are read from middlewares.ts/js/mjs first, then supported run/constants fallbacks.
 Use the documented co-located files instead of relying on unusual fallbacks.
 
-Strict mode defaults on in production and propagates import failures; development
-can log/skip broken modules. A function that fails to register cannot be executed.
-A declared middleware missing at execution fails closed in the pipeline.
+Strict mode defaults on in production and propagates import failures. On the
+unpublished P1 hardening branch, broken middleware modules, function constants and
+attachment modules fail startup even with strict=false; they can contain auth
+configuration. Other broken function imports retain the existing strict-mode
+behavior. Before buildRegistry returns, all declared middleware dependencies are
+validated automatically. createHandler/start/serveBun await that build before
+serving; Fetch adapters await it before any request, including readiness/health.
+No manual initialization call is required. Externally owned Fetch servers may
+already have bound a port, but an invalid registry cannot return healthy or run
+RPC functions. A missing middleware also fails closed in the execution pipeline.
 Changes to discovery need tests for imported exports, invalid modules, namespace
 paths, compiled layout and actual generated apps. Filesystem access is a Node/Bun
 requirement; a Fetch-shaped API does not imply arbitrary Edge discovery support.
