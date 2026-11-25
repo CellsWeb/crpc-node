@@ -42,7 +42,7 @@ sequenceDiagram
   P-->>I: Fields, files, cleanup paths
   I->>I: Require redundant routing consistency
   I->>F: Validate input, execute, validate output
-  I->>D: Finally unlink temporary files
+  I->>D: Unlink after owned execution settles
 ```
 
 Busboy's native limits are20 files,100 fields,150 parts and1MiB per field.
@@ -55,13 +55,17 @@ Filenames are sanitized; MIME detection is heuristic, not malware sanitization.
 
 Native multipart pauses intake around authorization, streams file chunks to disk,
 tracks writes and cleans partial files on error. Successful paths transfer cleanup
-ownership to the interceptor. close is not always an abort: completion uses native
+ownership to the interceptor execution scope. close is not always an abort: completion uses native
 complete when available and readableEnded otherwise, needed by Ultimate Express.
 Abort paths destroy/retire streams, bound draining and detach listeners. Do not
 remove these distinctions to make a happy-path upload pass.
 
-Fetch uses request.formData(), which can buffer in the runtime before size/part
-checks. parseWebRequest then checks fields/files, runs the pre-save callback and
+The P2-A candidate uses a bounded Request.body reader before runtime formData()
+or text() conversion. Decoded multipart limits remain unchanged; the wire cap
+adds2,496,000 bytes for150 part headers/delimiters (150 × (16KiB +256)).
+Excess input is canceled before whole-body conversion; known excessive lengths
+are rejected before reading. One upstream chunk and host network buffers may
+already exist. This is a per-request bound, not a global concurrency budget. parseWebRequest then checks fields/files, runs the pre-save callback and
 creates physical UploadedFile values. Header authorization can occur before
 formData; headerless authorization occurs after form parsing but before
 application-owned file writes. This boundary cannot promise zero RAM or network
@@ -90,10 +94,27 @@ custom endpoints in compatibility tests.
 
 UploadedFile exposes path/filename/byteLength/MIME properties and read methods.
 Persist to application-owned storage during handling; cleanup can remove the temp
-path after the response. Reading toBuffer/toBlob allocates content by choice.
+path after the owning execution settles. Reading toBuffer/toBlob allocates content by choice.
 Do not retain temporary paths for asynchronous work after request completion.
 
 Use real HTTP file arrays, empty files, all byte values, malformed boundaries,
 oversized/partial/slow/disconnected uploads and repeated requests. Assert routing
 mismatch rejection, auth-before-write, listener/timer cleanup and absence of temp
 files. The [test map](testing.md) links lifecycle and seven-adapter probes.
+
+## P2-A candidate: limits at framework boundaries
+
+Raw JSON byte limits are checked before UTF-8 decoding, including captured string
+and Buffer bodies. Content-Length is an early check, never a substitute for
+stream byte counting. Early native rejection uses the same bounded drainer,
+allowing the unread normal prefix plus512KiB within2s without retaining chunks.
+A parser that already produced an object has already allocated its body; configure
+that external parser's limit. CRPC cannot recover bytes that another host consumed.
+
+The Fastify plugin sets each RPC route's JSON bodyLimit to the smaller of the CRPC
+JSON limit and an existing stricter Fastify server limit, before Fastify buffers
+chunked JSON. Its multipart pass-through remains unconsumed for Busboy. Upstream
+transport rejections may return HTTP413; CRPC application errors remain HTTP200
+unless status mapping is explicitly enabled. Go's net/http adaptor similarly
+bounds body-stream reads before PostBody/JSON parsing; native fasthttp retains its
+existing transport-buffered model.

@@ -24,6 +24,7 @@ import {
 import { getHighResDurationMs } from "./utils/timing";
 import { runPipeline } from "./pipeline";
 import { compileTrustedProxies, setWebPeer } from "./utils/proxy";
+import { byteLimit } from "./request/body";
 import { shutdownGlobalWorkerPool } from "./workers/worker-pool";
 import {
   scaffoldFunction,
@@ -696,8 +697,13 @@ export class CoreRPC {
         await handler(req.raw, reply.raw);
       };
 
-      fastify.all(rpcPath, routeHandler);
-      fastify.all(`${rpcPath}/`, routeHandler);
+      // Fastify buffers JSON before routeHandler receives req.body. Bound that
+      // parser here, without relaxing a stricter server-level limit. Multipart
+      // still uses the existing stream handoff and Busboy's separate limits.
+      const jsonLimit = byteLimit(process.env.MAX_JSON_BODY_BYTES ? Number(process.env.MAX_JSON_BODY_BYTES) : 1_048_576);
+      const bodyLimit = Math.max(1, Math.min(jsonLimit, fastify.initialConfig?.bodyLimit ?? jsonLimit));
+      fastify.all(rpcPath, { bodyLimit }, routeHandler);
+      fastify.all(`${rpcPath}/`, { bodyLimit }, routeHandler);
 
       fastify.get(healthPath, async (req: any, reply: any) => {
         reply.hijack();

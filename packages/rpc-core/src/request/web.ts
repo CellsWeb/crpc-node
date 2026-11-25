@@ -9,6 +9,7 @@ import { detectRequestKind } from "./content-type";
 import type { ParsedRpcRequest } from "./index";
 import { cleanupTempFiles } from "./multipart";
 import { validateRoutingIdentifier } from "./routing";
+import { boundedWebBody, byteLimit, MULTIPART_FRAMING_ALLOWANCE } from "./body";
 import { abortError } from "../utils/abort";
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -61,10 +62,13 @@ export async function parseWebRequest(
   if (signal.aborted) throw abortError(signal);
 
   if (kind === "json") {
+    const limit = options.maxJsonBytes ?? (process.env.MAX_JSON_BODY_BYTES ? Number(process.env.MAX_JSON_BODY_BYTES) : 1_048_576);
+    const body = boundedWebBody(request, limit, signal);
     let rawText: string;
     try {
-      rawText = await request.text();
+      rawText = await new Response(body.stream).text();
     } catch (err: unknown) {
+      if (body.failure()) throw body.failure();
       throw new AppError(
         ErrorCode.INVALID_BODY,
         `Failed to read JSON request body: ${(err as Error).message}`,
@@ -73,19 +77,6 @@ export async function parseWebRequest(
 
     if (!rawText.trim()) {
       throw new AppError(ErrorCode.INVALID_BODY, "Request body is empty");
-    }
-
-    const limit =
-      options.maxJsonBytes ??
-      (process.env.MAX_JSON_BODY_BYTES
-        ? Number(process.env.MAX_JSON_BODY_BYTES)
-        : 1_048_576);
-
-    if (Buffer.byteLength(rawText, "utf-8") > limit) {
-      throw new AppError(
-        ErrorCode.PAYLOAD_TOO_LARGE,
-        `JSON request payload exceeds max allowed limit of ${limit} bytes`,
-      );
     }
 
     let parsed: unknown;
@@ -121,13 +112,17 @@ export async function parseWebRequest(
       (process.env.MAX_UPLOAD_FILE_BYTES
         ? Number(process.env.MAX_UPLOAD_FILE_BYTES)
         : 10_000_000);
+    try { byteLimit(maxTotal); byteLimit(maxFile); byteLimit(maxTotal + MULTIPART_FRAMING_ALLOWANCE); }
+    catch (error) { void request.body?.cancel(error).catch(() => {}); throw error; }
+    const body = boundedWebBody(request, maxTotal + MULTIPART_FRAMING_ALLOWANCE, signal);
 
     const tmpDir = process.env.UPLOAD_TMP_DIR ?? path.join(os.tmpdir(), "cellsweb-uploads");
 
     let formData: FormData;
     try {
-      formData = await request.formData();
+      formData = await new Response(body.stream, { headers: request.headers }).formData();
     } catch (err: unknown) {
+      if (body.failure()) throw body.failure();
       throw new AppError(
         ErrorCode.INVALID_BODY,
         `Failed to parse multipart/form-data: ${(err as Error).message}`,

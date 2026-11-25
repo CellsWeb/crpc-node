@@ -182,7 +182,8 @@ describe("Framework-Agnostic Request Body Parsing", () => {
       const mockFastify = {
         hasContentTypeParser: () => false,
         addContentTypeParser: () => {},
-        all(path: string, handler: (req: any, reply: any) => Promise<void>) {
+        all(path: string, options: { bodyLimit: number }, handler: (req: any, reply: any) => Promise<void>) {
+          expect(options.bodyLimit).toBe(1_048_576);
           routes[`ALL ${path}`] = handler;
         },
         get(path: string, handler: (req: any, reply: any) => Promise<void>) {

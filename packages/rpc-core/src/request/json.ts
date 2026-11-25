@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import { AppError, ErrorCode } from "../errors";
 import { safeJsonParse } from "../utils/json";
 import { validateRoutingIdentifier } from "./routing";
+import { byteLimit, checkContentLength, oversizedBody } from "./body";
 import { abortError } from "../utils/abort";
 
 export interface ParsedJsonRpcPayload {
@@ -26,10 +27,10 @@ function extractRpcFields(obj: Record<string, unknown>): ParsedJsonRpcPayload {
   return { namespace, functionName, data };
 }
 
-function drainRejectedJsonRequest(stream: IncomingMessage): void {
+function drainRejectedJsonRequest(stream: IncomingMessage, unreadPrefixAllowance = 0): void {
   if (stream.destroyed || stream.readableEnded) return;
 
-  const maxDrainBytes = 512 * 1024;
+  const maxDrainBytes = 512 * 1024 + unreadPrefixAllowance;
   let drainedBytes = 0;
   let timer: NodeJS.Timeout | undefined;
   const cleanup = () => {
@@ -69,7 +70,21 @@ export async function parseJsonRequest(
   maxBytes?: number,
   signal?: AbortSignal,
 ): Promise<ParsedJsonRpcPayload> {
+  const limit = byteLimit(maxBytes ?? (process.env.MAX_JSON_BODY_BYTES ? Number(process.env.MAX_JSON_BODY_BYTES) : 1_048_576));
   if (signal?.aborted) throw abortError(signal);
+  const headers = req.headers ?? req.raw?.headers ?? {};
+  try {
+    checkContentLength(headers["content-length"] ?? headers["Content-Length"], limit);
+    for (const body of [req.body, req.rawBody, req.raw?.body, req.raw?.rawBody]) {
+      if (typeof body === "string" && Buffer.byteLength(body) > limit || Buffer.isBuffer(body) && body.length > limit) throw oversizedBody(limit);
+    }
+  } catch (error) {
+    const stream = req.raw ?? req;
+    // Reject before buffering, but preserve the old bounded connection-reuse
+    // allowance: the normal JSON prefix plus at most 512 KiB extra, for 2 s.
+    if (typeof stream.on === "function" && typeof stream.resume === "function") drainRejectedJsonRequest(stream, limit);
+    throw error;
+  }
   // ── 1. Check if framework (Fastify / Express) already parsed or captured the body ──
   const preParsed =
     req.body !== undefined
@@ -108,12 +123,6 @@ export async function parseJsonRequest(
 
   // ── 4. Fallback: Stream consumer for native node:http ──
   const rawStream = req.raw ?? req;
-  const limit =
-    maxBytes ??
-    (process.env.MAX_JSON_BODY_BYTES
-      ? Number(process.env.MAX_JSON_BODY_BYTES)
-      : 1_048_576);
-
   const chunks: Buffer[] = [];
   let totalBytes = 0;
 
