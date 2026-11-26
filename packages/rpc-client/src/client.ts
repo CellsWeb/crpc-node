@@ -15,8 +15,27 @@ import type {
   RawRpcRequestOptions,
   RpcClientConfig,
   RpcRequestOptions,
-  RpcResponse,
 } from "./types";
+
+// Validate only the transport envelope; application data remains arbitrary JSON.
+function unwrapResponse<T>(value: unknown, status: number): T {
+  const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+  const validMeta = (meta: unknown): boolean => meta === undefined || isObject(meta) &&
+    (meta.requestId === undefined || typeof meta.requestId === "string") &&
+    (meta.durationMs === undefined || typeof meta.durationMs === "number" && Number.isFinite(meta.durationMs));
+  if (!isObject(value) || !Object.prototype.hasOwnProperty.call(value, "status") ||
+      value.status !== "ok" && value.status !== "error" ||
+      !validMeta(value.meta) ||
+      value.status === "error" && (typeof value.code !== "string" || !value.code.trim() || typeof value.message !== "string")) {
+    throw new RpcError({ code: "protocol_error", message: "Invalid RPC response envelope", status });
+  }
+  if (value.status === "error") {
+    throw new RpcError({ code: value.code as string, message: value.message as string, status,
+      meta: value.meta as Record<string, unknown> | undefined, details: value.details });
+  }
+  // A successful void handler may legitimately omit data.
+  return value.data as T;
+}
 
 async function resolveDynamicValue<T>(val?: DynamicValue<T>): Promise<T | undefined> {
   if (val === undefined) return undefined;
@@ -51,30 +70,14 @@ function sendMultipartXHR<TData>(
     }
 
     xhr.onload = () => {
-      try {
-        const json: RpcResponse<TData> = JSON.parse(xhr.responseText);
-        if (json.status === "error") {
-          reject(
-            new RpcError({
-              message: json.message ?? "RPC Request failed",
-              code: json.code,
-              status: xhr.status,
-              meta: json.meta,
-              details: json.details,
-            }),
-          );
-        } else {
-          resolve(json.data);
-        }
-      } catch {
-        reject(
-          new RpcError({
-            message: `Failed to parse server response (${xhr.status})`,
-            code: "parse_error",
-            status: xhr.status,
-          }),
-        );
+      let json: unknown;
+      try { json = JSON.parse(xhr.responseText); }
+      catch {
+        reject(new RpcError({ message: `Failed to parse server response (${xhr.status})`, code: "parse_error", status: xhr.status }));
+        return;
       }
+      try { resolve(unwrapResponse<TData>(json, xhr.status)); }
+      catch (error) { reject(error); }
     };
 
     xhr.onerror = () => {
@@ -237,7 +240,7 @@ export async function rawRpcRequest<TData = unknown>(
         signal: abortController.signal,
       });
 
-      let json: RpcResponse<TData>;
+      let json: unknown;
       try {
         json = await response.json();
       } catch {
@@ -248,16 +251,7 @@ export async function rawRpcRequest<TData = unknown>(
         });
       }
 
-      if (json.status === "error") {
-        throw new RpcError({
-          message: json.message ?? "RPC Request failed",
-          code: json.code,
-          status: response.status,
-          meta: json.meta,
-          details: json.details,
-        });
-      }
-      return json.data;
+      return unwrapResponse<TData>(json, response.status);
     } else {
       headers["Content-Type"] = "application/json";
       const body = JSON.stringify({ namespace, functionName, data: mergedData });
@@ -269,7 +263,7 @@ export async function rawRpcRequest<TData = unknown>(
         signal: abortController.signal,
       });
 
-      let json: RpcResponse<TData>;
+      let json: unknown;
       try {
         json = await response.json();
       } catch {
@@ -280,16 +274,7 @@ export async function rawRpcRequest<TData = unknown>(
         });
       }
 
-      if (json.status === "error") {
-        throw new RpcError({
-          message: json.message ?? "RPC Request failed",
-          code: json.code,
-          status: response.status,
-          meta: json.meta,
-          details: json.details,
-        });
-      }
-      return json.data;
+      return unwrapResponse<TData>(json, response.status);
     }
   } catch (err: unknown) {
     if ((err as { name?: string })?.name === "AbortError") {
