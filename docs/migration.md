@@ -1,5 +1,9 @@
 # Release and migration
 
+The next, unpublished P1–P2 candidate has a separate
+[hardening migration checklist](hardening-migration.md). The released versions
+below remain historical/current public installation targets until publication.
+
 Documentation patch versions: core 1.0.35, client 1.0.26 and scaffolder 1.0.31.
 Runtime implementations, public APIs and dependencies are unchanged from
 core1.0.34/client1.0.25/scaffolder1.0.30. Install the documentation patches
