@@ -175,11 +175,17 @@ export async function buildRegistry(options: {
   const functions = new Map<string, RegisteredFunction>();
   const middlewares = new Map<string, RegisteredMiddleware>();
 
+  // Source and compiled output may coexist during development. Select one
+  // implementation per directory before checking logical-name collisions.
+  const selectRuns = (files: string[]) => {
+    const present = new Set(files);
+    return files.filter(file => !present.has(file.replace(/\.(ts|js)$/, isRunningTs ? ".ts" : ".js")) || file.endsWith(isRunningTs ? ".ts" : ".js"));
+  };
   // 1. Discover Central Middlewares
   try {
     const mwFiles = await glob(["**/run.{ts,js}"], { cwd: middlewaresDir, absolute: true });
 
-    for (const filePath of mwFiles) {
+    for (const filePath of selectRuns(mwFiles)) {
       const dirName = path.basename(path.dirname(filePath));
 
       try {
@@ -213,6 +219,8 @@ export async function buildRegistry(options: {
           continue;
         }
 
+        const prior = middlewares.get(name);
+        if (prior) throw new RegistryIntegrityError(`Duplicate middleware registration "${name}": ${prior.filePath} and ${filePath}`);
         middlewares.set(name, {
           name,
           filePath,
@@ -223,6 +231,7 @@ export async function buildRegistry(options: {
         });
       } catch (err) {
         logSystemError(`Failed to load middleware from ${filePath}`, err);
+        if (err instanceof RegistryIntegrityError) throw err;
         throw new RegistryIntegrityError(`Failed to load middleware from ${filePath}`, { cause: err });
       }
     }
@@ -238,7 +247,7 @@ export async function buildRegistry(options: {
       ignore: ["**/*.spec.{ts,js}", "**/__tests__/**"],
     });
 
-    for (const filePath of fnFiles) {
+    for (const filePath of selectRuns(fnFiles)) {
       const rel = path.relative(functionsDir, filePath);
       const parts = rel.split(path.sep);
       if (parts.length < 3) {
@@ -307,6 +316,8 @@ export async function buildRegistry(options: {
 
         const isWorker = Boolean(fnMod.worker ?? constantsMod.worker ?? false);
 
+        const prior = functions.get(key);
+        if (prior) throw new RegistryIntegrityError(`Duplicate function registration "${key}": ${prior.filePath} and ${filePath}`);
         functions.set(key, {
           key,
           namespace,

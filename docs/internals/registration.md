@@ -76,3 +76,18 @@ Keep isPublic ignored and retain source compatibility. Verify import/export
 precedence before adding generator fields. Tests in core-rpc.test.ts and
 security-hardening.test.ts plus generated-project suites exercise these paths;
 [the test map](testing.md) links the exact locations.
+
+## P2-B candidate: duplicate registration
+
+The unpublished hardening candidate rejects two different directories declaring
+the same middleware name, or two logical function paths resolving to the same
+namespace.functionName key. This is fatal even with strict:false: discovery order
+must never select an accidental replacement. Errors name both source paths and
+flow through the existing automatic readiness gate. No manual init is required.
+
+TS and JS run artifacts in the same directory represent one implementation:
+select TS under the existing TS loader/development detection, otherwise JS, with
+fallback when only one exists. Fresh registry rebuilds/process restarts remain
+supported; this adds no live registry mutation or new replacement API. Go detects
+collisions in its explicit/global startup registries, preserving idempotent imports
+of the same global definitions rather than adding filesystem discovery.
