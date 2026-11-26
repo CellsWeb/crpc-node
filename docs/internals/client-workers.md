@@ -107,3 +107,15 @@ CoreRPC.close owns framework server/pool shutdown, not arbitrary app timers or
 third-party resources. Test worker success/error/shutdown and file access while
 request ownership is valid. Declaration consumers and client multipart tests are
 separate gates; see [testing](testing.md).
+
+## P2-B contributor regression map
+
+Response-envelope validation lives in client.ts and is shared by Fetch and native
+XHR; response-envelope.test.ts tests invalid status/shape, application errors and
+legitimate null/void data across all three request paths. useRpcQuery.ts keeps
+callbacks and request values in committed refs and separately owns request abort
+controllers. query-key.ts generates canonical, type-tagged identities with weak
+Blob/File references. query-lifecycle.test.ts uses actual React DOM roots/Strict
+Mode with happy-dom and controlled transport promises to count requests and test
+latest callbacks, disabling/manual fetching, cancellation, unmount and concurrency.
+These are test-only dependencies, not runtime imports or native-device I/O proof.

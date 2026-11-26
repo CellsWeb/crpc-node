@@ -65,3 +65,31 @@ Hooks accept one options object. Query returns `data`, `loading`, `error`,
 if needed. Hooks require RpcProvider. Query deduplication/re-render ordering does not replace server-side
 authorization or idempotency handling. Use [multipart](uploads.md) explicitly for
 file requests; never manually omit/mismatch the generated routing fields.
+
+## P2-B candidate: response and query correctness
+
+The unpublished client candidate accepts only object response envelopes with
+status:"ok" or status:"error". Error code/message must be strings; optional meta
+must be an object, with string requestId and finite numeric durationMs when supplied.
+Unknown/malformed envelopes throw RpcError with protocol_error;
+malformed JSON remains parse_error. Valid application codes/details/meta are
+preserved. Success may contain null or omit data for a void handler. Fetch JSON,
+Fetch multipart and native getParts/XHR use the same validation policy.
+
+Inline query onSuccess/onError callbacks no longer create automatic refetches.
+Completions use the latest committed callback; concurrent requests keep their own
+returned values while only the newest updates hook state. Unmount cancels owned
+requests and ignores late results; enabled:false disables automatic fetching,
+while refetch remains manual. Explicit refetch(null) sends null. Cancellation of
+an automatic effect does not invalidate a newer manual request. Strict Mode may
+perform its normal setup/cleanup replay; it does not promise one network attempt
+or server-side deduplication.
+
+Query identity distinguishes primitive types and canonicalizes nested object and
+header key ordering. Array order, null/omission and JSON serialization hooks remain
+significant. Blob/File identity uses object references, never file-content hashing
+in rendering; reuse the same immutable file object to avoid replacing the query.
+Native URI descriptors include uri/name/type: replacing bytes behind an unchanged
+URI requires explicit refetch. Invalid/cyclic non-JSON inputs are not newly
+supported by key calculation. Keep RpcProvider's client/configuration stable as
+before; these hooks are not a cache or authorization/idempotency mechanism.

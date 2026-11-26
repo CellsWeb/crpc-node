@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpcClient } from "./context";
+import { RpcError } from "../errors";
+import { queryKey } from "./query-key";
 import type { RpcRequestOptions } from "../types";
 
 export interface UseRpcQueryOptions<TData = unknown, TVariables = unknown>
@@ -7,27 +9,6 @@ export interface UseRpcQueryOptions<TData = unknown, TVariables = unknown>
   enabled?: boolean;
   onSuccess?: (data: TData) => void;
   onError?: (error: unknown) => void;
-}
-
-function safeSerialize(val: unknown): string {
-  if (val === undefined || val === null) return String(val);
-  if (typeof val !== "object") return String(val);
-  try {
-    return JSON.stringify(val, (_key, value) => {
-      if (typeof Blob !== "undefined" && value instanceof Blob) {
-        return `[Blob:${value.size}:${value.type}]`;
-      }
-      if (typeof File !== "undefined" && value instanceof File) {
-        return `[File:${value.name}:${value.size}]`;
-      }
-      if (value && typeof value === "object" && typeof value.uri === "string") {
-        return `[RNFile:${value.uri}]`;
-      }
-      return value;
-    });
-  } catch {
-    return String(val);
-  }
 }
 
 export function useRpcQuery<TData = unknown, TVariables = unknown>(
@@ -48,15 +29,28 @@ export function useRpcQuery<TData = unknown, TVariables = unknown>(
     onError,
   } = options;
 
-  const serializedData = safeSerialize(data);
-  const serializedHeaders = safeSerialize(headers);
+  const serializedData = queryKey(data);
+  const serializedHeaders = queryKey(headers);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<TData | undefined>(undefined);
 
   const queryIdRef = useRef(0);
-  const activeAbortControllerRef = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  const controllers = useRef(new Set<AbortController>());
+  const latest = useRef({ data, headers, onSuccess, onError });
+  // Only committed props become visible to in-flight completions. Callback
+  // identity is not a query dependency, including during concurrent rendering.
+  useEffect(() => { latest.current = { data, headers, onSuccess, onError }; });
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false; ++queryIdRef.current;
+      for (const controller of controllers.current) controller.abort();
+      controllers.current.clear();
+    };
+  }, []);
 
   const execute = useCallback(
     async (
@@ -64,51 +58,67 @@ export function useRpcQuery<TData = unknown, TVariables = unknown>(
       overrideHeaders?: Record<string, string>,
       overrideSignal?: AbortSignal,
     ) => {
+      if (!mounted.current) throw new RpcError({ code: "aborted", message: "RPC query is unmounted" });
       const queryId = ++queryIdRef.current;
+      const controller = new AbortController();
+      controllers.current.add(controller);
+      const source = overrideSignal ?? signal;
+      const abort = () => controller.abort();
+      if (source?.aborted) abort(); else source?.addEventListener("abort", abort, { once: true });
       setLoading(true);
       setError(null);
       try {
         const res = await client.request<TData, TVariables>({
           namespace,
           functionName,
-          data: overrideData ?? data,
-          headers: overrideHeaders ? { ...headers, ...overrideHeaders } : headers,
+          data: overrideData === undefined ? latest.current.data : overrideData,
+          headers: overrideHeaders ? { ...latest.current.headers, ...overrideHeaders } : latest.current.headers,
           multipart,
           timeoutMs,
-          signal: overrideSignal ?? signal,
+          signal: controller.signal,
         });
 
         // Prevent race condition: ignore stale response if a newer query dispatched
-        if (queryId === queryIdRef.current) {
+        if (mounted.current && queryId === queryIdRef.current) {
           setResult(res);
-          onSuccess?.(res);
+          latest.current.onSuccess?.(res);
         }
         return res;
       } catch (err: unknown) {
-        if (queryId === queryIdRef.current) {
+        if (mounted.current && queryId === queryIdRef.current) {
           setError(err);
-          onError?.(err);
+          latest.current.onError?.(err);
         }
         throw err;
       } finally {
-        if (queryId === queryIdRef.current) {
+        source?.removeEventListener("abort", abort);
+        controllers.current.delete(controller);
+        if (mounted.current && queryId === queryIdRef.current) {
           setLoading(false);
         }
       }
     },
-    [client, namespace, functionName, serializedData, serializedHeaders, multipart, timeoutMs, signal, onSuccess, onError],
+    [client, namespace, functionName, serializedData, serializedHeaders, multipart, timeoutMs, signal],
   );
 
   useEffect(() => {
     if (!enabled) return;
 
     const abortController = new AbortController();
-    activeAbortControllerRef.current = abortController;
-
-    execute(undefined, undefined, signal ?? abortController.signal).catch(() => {});
+    const abort = () => abortController.abort();
+    if (signal?.aborted) abort(); else signal?.addEventListener("abort", abort, { once: true });
+    const detachSource = () => signal?.removeEventListener("abort", abort);
+    void execute(undefined, undefined, abortController.signal).then(detachSource, detachSource);
+    const automaticQueryId = queryIdRef.current;
 
     return () => {
+      // Retire only this automatic invocation, not a newer manual refetch.
+      if (queryIdRef.current === automaticQueryId) {
+        ++queryIdRef.current;
+        if (mounted.current) setLoading(false);
+      }
       abortController.abort();
+      detachSource();
     };
   }, [enabled, namespace, functionName, serializedData, serializedHeaders, execute, signal]);
 
