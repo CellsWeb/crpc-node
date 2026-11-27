@@ -1,49 +1,58 @@
-# Create your first function
+# Customize a CLI-generated function
 
-A directory defines one operation. Discovery derives the namespace from parent
-directories; `run.ts` supplies its handler.
+Run the generator first. Edit its existing files to define your contract and business logic.
 
 ```sh
-npm run create:function -- --ns public --name helloAgain --contentType json
+npm run create:function
+# catalog → describe → application/json → tenantResolver, requestMeta
 ```
 
-For a complete `public.hello` function, place these files in
-`src/functions/public/hello/`:
+[Quickstart](quickstart.md) creates the application and middleware. For a noninteractive
+fresh target, use --ns catalog --name describe --contentType json
+--middlewares tenantResolver,requestMeta. That mode can overwrite existing files.
 
-=== "constants.ts"
+## Edit run.ts: business logic
 
-    ```ts
-    --8<-- "docs/examples/hello/constants.ts"
-    ```
+After implementing the [two middleware functions](middlewares.md), customize the
+handler the CLI wrote. Its input/output types still come from constants.ts:
 
-=== "run.ts"
+```ts
+--8<-- "docs/examples/cli-first/customized/functions/catalog/describe/run.ts"
+```
 
-    ```ts
-    --8<-- "docs/examples/hello/run.ts"
-    ```
+The context guard is deliberate: InferContext currently does not infer the output
+shapes of string-named attachments. [Typing limits](context.md).
 
-=== "middlewares.ts"
+## Edit the generated contract and attachments
 
-    ```ts
-    --8<-- "docs/examples/hello/middlewares.ts"
-    ```
-
-| File | Responsibility |
+| Generated file | Customize |
 |---|---|
-| `constants.ts` | Schemas, content type, descriptive metadata, module-level worker flag |
-| `run.ts` | `run(input, context)` returns the application result |
-| `middlewares.ts` | Ordered names/options of server-registered middleware |
-| `test.ts` | Generated regression tests; edit alongside the contract |
+| constants.ts | metadata, JSON/multipart content type, input/output/header schemas |
+| middlewares.ts | ordered middleware names and server-owned options |
+| run.ts | application business logic; return data, not an RPC envelope |
+| test.ts | assertions and input/context fixtures matching your changes |
 
-A nested path `src/functions/admin/products/create/run.ts` becomes
-namespace `admin.products`, functionName `create`, key `admin.products.create`.
-Source/compiled companion selection is automatic. Duplicate logical keys and
-missing/broken middleware dependencies fail readiness automatically; no manual
-registry initialization call is required.
+??? example "Actual CLI-generated constants.ts and middlewares.ts"
 
-Common mistakes: returning `{status:"ok",data:…}` from `run` double-wraps the result;
-return the application data. A worker runs only when `worker` is exported at module
-level, not merely when metadata contains `worker:true`.
+    === "constants.ts"
 
-[constants.ts reference](reference/contracts.md) · [Handler/context contract](context.md) ·
-[Attach middleware](middlewares.md) · [Discovery diagram](architecture.md).
+        ```ts
+        --8<-- "docs/examples/cli-first/generated/functions/catalog/describe/constants.ts"
+        ```
+
+    === "middlewares.ts"
+
+        ```ts
+        --8<-- "docs/examples/cli-first/generated/functions/catalog/describe/middlewares.ts"
+        ```
+
+Schemas can be extended with the [supported helpers](schemas.md). Keep returned
+data consistent with outputSchema. With no selected middleware the generator
+omits middlewares.ts; that is not missing handler boilerplate.
+
+Filesystem discovery maps namespace directories to operation keys. The generator
+creates the paths; use the [tree](project-structure.md) only when navigating/customizing.
+Registry dependency/name collisions are checked automatically; no app.init call.
+
+[All module exports](reference/contracts.md) · [Advanced metadata](function-options.md) ·
+[Workers](workers.md).

@@ -1,52 +1,71 @@
-# Create and attach middleware
+# Create ordinary application middleware
 
-Middleware runs in attachment order before input validation and the handler.
-Return the next context or throw `AppError` to stop the call.
+A middleware reads headers, receives server-configured options and returns the
+context passed to the next attachment. It is your application code, not built-in identity or RBAC.
 
 ```sh
-npm run create:middleware -- --name apiKey --description 'Verify the application API key'
+npm run create:middleware
+# Name: tenantResolver
+npm run create:middleware
+# Name: requestMeta
+npm run create:function
+# Select both for the function; review tenantResolver before requestMeta.
 ```
 
-Place these in `src/middlewares/apiKey/`:
+## 1. Customize tenantResolver
+
+The CLI wrote constants.ts, run.ts and test.ts. Configure a fallback in constants.ts;
+replace the generated run body with your metadata resolver:
 
 === "constants.ts"
 
     ```ts
-    --8<-- "docs/examples/auth/constants.ts"
+    --8<-- "docs/examples/cli-first/customized/middlewares/tenantResolver/constants.ts"
     ```
 
 === "run.ts"
 
     ```ts
-    --8<-- "docs/examples/auth/run.ts"
+    --8<-- "docs/examples/cli-first/customized/middlewares/tenantResolver/run.ts"
     ```
 
-Update the generated test when changing its options or authentication contract:
+A client-provided tenant label is metadata, not permission or verified membership.
+Any such policy belongs to your application, if it needs one.
 
-??? example "Matching test.ts (run with npm test)"
+## 2. Consume earlier context in requestMeta
 
-    ```ts
-    --8<-- "docs/examples/auth/test.ts"
-    ```
-
-Attach it in the target function's `middlewares.ts`:
+Keep its generated empty options/header schemas. Customize run.ts:
 
 ```ts
---8<-- "docs/examples/auth/attachment.ts"
+--8<-- "docs/examples/cli-first/customized/middlewares/requestMeta/run.ts"
 ```
 
-| Export | Type / default | Behavior |
-|---|---|---|
-| `metadata` | optional name/description | Documentation classification |
-| `headersSchema` | optional TypeBox schema | Validated before middleware runs; declared header names match case-insensitively |
-| `optionsSchema` | optional TypeBox schema | Validates/applies defaults to this attachment's options |
-| `run` | `MiddlewareFn<Options, Extension>` | Required; async function returning context |
-| attachment `name` | required string | Must resolve to registered middleware |
-| attachment `options` | optional object, `{}` | Server configuration, never caller identity |
+## 3. Review the generated attachment order
 
-The example uses application-defined `APP_API_TOKEN`; configure it before running.
-It demonstrates a shared service key, not end-user sessions. Never place actual
-secrets into schema defaults/examples or public metadata.
+Edit the existing function middlewares.ts to pass application options:
 
-[Authentication](authentication.md) · [Authorization/context](context.md) ·
-[Rate limiting](rate-limiting.md) · [Complete middleware types](reference/core.md).
+```ts
+--8<-- "docs/examples/cli-first/customized/functions/catalog/describe/middlewares.ts"
+```
+
+Execution is left to right. In the tested wizard, selection order became attachment
+order. The CLI does **not** discover a dependency graph, add required producers, or
+prove that earlier output has the shape a later middleware expects. Check/edit the list.
+The example checks its context dependency explicitly at execution time.
+
+| Export | Meaning |
+|---|---|
+| metadata | optional description/name for discovery/docs; no privileged policy |
+| optionsSchema | validates/defaults attachment configuration in Node |
+| headersSchema | validates declared header shapes, not business permission |
+| run: `MiddlewareFn<Options, Extension>` | checks this middleware's own construction/return type |
+| context returned from run | preserve framework fields with ...context; add your values |
+
+MiddlewareModule has no first-class requires/provides/dependencies field. Runtime
+readiness resolves attached names and executable modules, not context-output
+contracts. `InferContext<typeof middlewares>` currently erases the attachment type:
+read [context typing limits](context.md) before relying on it. Update generated tests
+when changing the return fields/options; their original assertions describe the stub.
+
+[Handler customization](functions.md) · [Optional policy recipes](recipes.md) ·
+[Full options](reference/core.md).

@@ -1,9 +1,34 @@
-# Authenticate and authorize a call
+# Optional application recipe: service credentials
 
+This is an optional application example, not built-in authentication, sessions or RBAC.
 Authentication verifies credentials; authorization checks the verified actor's
 permission. Both belong to server-owned middleware.
 
-Use the complete [apiKey middleware](middlewares.md). Generate a development key:
+Create a separate application middleware, then customize its generated files:
+
+```sh
+npm run create:middleware -- --name apiKey --description 'Application service key verifier'
+```
+
+=== "constants.ts"
+
+    ```ts
+    --8<-- "docs/examples/auth/constants.ts"
+    ```
+
+=== "run.ts"
+
+    ```ts
+    --8<-- "docs/examples/auth/run.ts"
+    ```
+
+Attach it in the function's existing middlewares.ts:
+
+```ts
+--8<-- "docs/examples/auth/attachment.ts"
+```
+
+Generate a development key:
 
 ```sh
 export APP_API_TOKEN="$(openssl rand -hex 32)"

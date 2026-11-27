@@ -1,4 +1,4 @@
-# Scaffold and run an application
+# CLI reference: scaffold and run an application
 
 ```sh
 npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
@@ -86,3 +86,8 @@ alphanumeric identifiers; namespaces use lowercase dot-separated segments.
 Use a new/empty project target and preserve your work before rerunning generators:
 the initializer copies files into existing directories. Do not rely on its printed
 non-overwrite notice as a backup guarantee.
+
+Interactive creation checks existing names and retries (up to five attempts).
+Flag/batch/programmatic creation does not provide the same check and can overwrite
+customized output. The wizard can select ordered middleware but has no declared
+context dependency graph or output-type verification. Review generated attachments.
