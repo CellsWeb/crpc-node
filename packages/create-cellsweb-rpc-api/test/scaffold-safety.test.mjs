@@ -20,3 +20,13 @@ test('concurrent project creation has exactly one winner and preserves the resul
 });
 
 test('a numeric project name remains supported',()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'crpc-project-numeric-'));try{const target=path.join(root,'123-api');const p=spawnSync(process.execPath,[cli,target,'--yes','--skip-install'],{cwd:root,encoding:'utf8'});assert.equal(p.status,0,p.stdout+p.stderr);assert.equal(JSON.parse(fs.readFileSync(path.join(target,'package.json'),'utf8')).name,'123-api')}finally{fs.rmSync(root,{recursive:true,force:true})}});
+
+test('interactive initializer refuses an existing target before asking for package options',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'crpc-project-prompt-'));
+ try {
+  const target=path.join(root,'my-api');fs.mkdirSync(target);const before=snapshot(root);
+  const wrapper="Object.defineProperty(process.stdin,'isTTY',{value:true});process.argv=['node',"+JSON.stringify(cli)+","+JSON.stringify(target)+"];await import("+JSON.stringify(new URL('../bin/create.js',import.meta.url).href)+");";
+  const p=spawnSync(process.execPath,['--input-type=module','--eval',wrapper],{cwd:root,encoding:'utf8',input:'',timeout:2000});
+  assert.equal(p.status,1,p.stdout+p.stderr);assert.doesNotMatch(p.stdout,/Package name/);assert.deepEqual(snapshot(root),before);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});

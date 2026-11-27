@@ -145,6 +145,10 @@ async function main() {
     targetDir = path.resolve(process.cwd(), answer);
   }
 
+  const parent = path.dirname(targetDir);
+  const name = path.basename(targetDir);
+  planScaffold(parent, [name], []); // Refuse even an empty directory, before any write.
+
   const defaultName =
     path.basename(targetDir) === "" || path.basename(targetDir) === "/"
       ? "my-rpc-api"
@@ -181,9 +185,6 @@ async function main() {
   }
 
   // ── 2. Guard ───────────────────────────────────────────────────────────────
-  const parent = path.dirname(targetDir);
-  const name = path.basename(targetDir);
-  planScaffold(parent, [name], []); // Refuse even an empty directory, before any write.
 
   // ── 3. Copy template ───────────────────────────────────────────────────────
   const templateDir = path.join(__dirname, "..", "template");
