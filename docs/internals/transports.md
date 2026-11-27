@@ -45,8 +45,8 @@ sequenceDiagram
   I->>D: Unlink after owned execution settles
 ```
 
-Busboy's native limits are20 files,100 fields,150 parts and1MiB per field.
-Default payload/file bounds are25,000,000 and10,000,000 bytes, controlled by
+Busboy's native limits are 20 files,100 fields,150 parts and1MiB per field.
+Default payload/file bounds are 25,000,000 and10,000,000 bytes, controlled by
 MAX_MULTIPART_BYTES/MAX_UPLOAD_FILE_BYTES or applicable parser options. Parser
 accounting and a whole network request's byte count are not interchangeable.
 UPLOAD_TMP_DIR selects the application temp directory (default OS temp plus
@@ -60,7 +60,7 @@ complete when available and readableEnded otherwise, needed by Ultimate Express.
 Abort paths destroy/retire streams, bound draining and detach listeners. Do not
 remove these distinctions to make a happy-path upload pass.
 
-The P2-A candidate uses a bounded Request.body reader before runtime formData()
+The v2 uses a bounded Request.body reader before runtime formData()
 or text() conversion. Decoded multipart limits remain unchanged; the wire cap
 adds2,496,000 bytes for150 part headers/delimiters (150 × (16KiB +256)).
 Excess input is canceled before whole-body conversion; known excessive lengths
@@ -102,7 +102,7 @@ oversized/partial/slow/disconnected uploads and repeated requests. Assert routin
 mismatch rejection, auth-before-write, listener/timer cleanup and absence of temp
 files. The [test map](testing.md) links lifecycle and seven-adapter probes.
 
-## P2-A candidate: limits at framework boundaries
+## v2: limits at framework boundaries
 
 Raw JSON byte limits are checked before UTF-8 decoding, including captured string
 and Buffer bodies. Content-Length is an early check, never a substitute for
@@ -114,7 +114,7 @@ that external parser's limit. CRPC cannot recover bytes that another host consum
 The Fastify plugin sets each RPC route's JSON bodyLimit to the smaller of the CRPC
 JSON limit and an existing stricter Fastify server limit, before Fastify buffers
 chunked JSON. Its multipart pass-through remains unconsumed for Busboy. Upstream
-transport rejections may return HTTP413; CRPC application errors remain HTTP200
+transport rejections may return HTTP 413; CRPC application errors remain HTTP 200
 unless status mapping is explicitly enabled. Go's net/http adaptor similarly
 bounds body-stream reads before PostBody/JSON parsing; native fasthttp retains its
 existing transport-buffered model.

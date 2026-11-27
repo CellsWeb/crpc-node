@@ -4,7 +4,7 @@
   </a>
 </p>
 
-> **CellsWeb RPC 2.0.0 documentation.** Commands target v2. Before public availability, use the inspected candidate tarballs for installation tests; no public installation is implied by these examples.
+> **CellsWeb RPC 2.0.0 is published.** Install the packages from the public npm registry using the commands below.
 
 # create-cellsweb-rpc-api
 
@@ -166,8 +166,7 @@ my-api/
 ```
 
 Inspect generated files as application-owned code. This v2 initializer requests
-**core^2.0.0**. Before publication, select the inspected candidate tarball explicitly;
-after publication this range resolves compatible v2 releases from public npm.
+**@cellsweb/rpc-core ^2.0.0**. This range resolves compatible published v2 releases from public npm.
 Generated servers do not depend on rpc-client; your frontend does.
 
 ## Functions and middleware

@@ -1,53 +1,52 @@
-# Middleware and authentication
+# Create and attach middleware
 
-Middleware receives `({headers, options, function}, context)` and returns the
-context for the next stage. Use the registered middleware name to namespace
-application state. Credential/session verification and authorization are the
-application's responsibility; the framework does not supply a JWT provider.
+Middleware runs in attachment order before input validation and the handler.
+Return the next context or throw `AppError` to stop the call.
 
-<!-- compile: middlewares/auth/constants.ts -->
-```typescript
-import { Type } from '@sinclair/typebox';
-export const metadata = { description: 'Verify a bearer session and required role' };
-export const optionsSchema = Type.Object({ role: Type.Optional(Type.String()) });
-export const headersSchema = Type.Object({ authorization: Type.Optional(Type.String()) });
+```sh
+npm run create:middleware -- --name apiKey --description 'Verify the application API key'
 ```
 
-<!-- compile: middlewares/auth/run.ts -->
-```typescript
-import { AppError, ErrorCode, type MiddlewareFn } from '@cellsweb/rpc-core';
-type Session = { userId: string; role: string };
-// Application integration point. This example denies until you implement it.
-async function verifySession(_token: string): Promise<Session | null> { return null; }
-export const run: MiddlewareFn<{ role?: string }, { auth: Session }> = async (
-  { headers, options }, context,
-) => {
-  const raw = headers.authorization;
-  if (typeof raw !== 'string' || !raw.startsWith('Bearer '))
-    throw new AppError(ErrorCode.UNAUTHORIZED, 'Bearer credentials required');
-  const session = await verifySession(raw.slice(7));
-  if (!session) throw new AppError(ErrorCode.UNAUTHORIZED, 'Invalid credentials');
-  if (options.role && session.role !== options.role)
-    throw new AppError(ErrorCode.FORBIDDEN, 'Insufficient role');
-  return { ...context, auth: session };
-};
+Place these in `src/middlewares/apiKey/`:
+
+=== "constants.ts"
+
+    ```ts
+    --8<-- "docs/examples/auth/constants.ts"
+    ```
+
+=== "run.ts"
+
+    ```ts
+    --8<-- "docs/examples/auth/run.ts"
+    ```
+
+Update the generated test when changing its options or authentication contract:
+
+??? example "Matching test.ts (run with npm test)"
+
+    ```ts
+    --8<-- "docs/examples/auth/test.ts"
+    ```
+
+Attach it in the target function's `middlewares.ts`:
+
+```ts
+--8<-- "docs/examples/auth/attachment.ts"
 ```
 
-Attach middleware with `defineMiddlewares` in a function's `middlewares.ts`.
-The Node pipeline validates its declared options/headers, then invokes it in
-attachment order. Missing configured middleware fails closed. Header schemas
-are contracts; mark authorization optional when the middleware should issue its
-own unauthorized response rather than a header-schema validation error.
+| Export | Type / default | Behavior |
+|---|---|---|
+| `metadata` | optional name/description | Documentation classification |
+| `headersSchema` | optional TypeBox schema | Validated before middleware runs; declared header names match case-insensitively |
+| `optionsSchema` | optional TypeBox schema | Validates/applies defaults to this attachment's options |
+| `run` | `MiddlewareFn<Options, Extension>` | Required; async function returning context |
+| attachment `name` | required string | Must resolve to registered middleware |
+| attachment `options` | optional object, `{}` | Server configuration, never caller identity |
 
-HTTP/IPC callers forward credentials in headers. There is no supported remote
-`skipMiddlewares` or trusted `context` injection option. A browser/SSR session
-object sent as JSON remains untrusted application data. Local test context
-helpers are not a remote authentication interface.
+The example uses application-defined `APP_API_TOKEN`; configure it before running.
+It demonstrates a shared service key, not end-user sessions. Never place actual
+secrets into schema defaults/examples or public metadata.
 
-Go uses the same auth responsibilities but native `schema.SchemaRule` metadata;
-Go middleware option/header schemas document contracts without adding automatic
-runtime validation. Go middleware must validate what it needs explicitly.
-
-Docs show schemas, descriptions and required headers, never configured option
-values/defaults. Keep secrets out of public descriptions. Deprecated isPublic
-has no authorization meaning and is ignored.
+[Authentication](authentication.md) · [Authorization/context](context.md) ·
+[Rate limiting](rate-limiting.md) · [Complete middleware types](reference/core.md).

@@ -1,39 +1,8 @@
 # Release engineering
 
-## Coordinated2.0.0 candidate — unpublished
-
-Prepare @cellsweb/rpc-core2.0.0, @cellsweb/rpc-client2.0.0 and
-create-cellsweb-rpc-api2.0.0 together. The initializer requires core^2.0.0.
-Go SDK/CLI uses github.com/CellsWeb/crpc-go/v2 at v2.0.0; never tag the v1
-module path with a v2 tag. See [migration](docs/hardening-migration.md).
-
-The currently public v1 line (core1.0.35/client1.0.26/initializer1.0.31 and
-Go v1.0.2) remains immutable and available. Candidate tarball/private-proxy
-installation tests are not public-registry availability checks.
-
-After independent verification and explicit publication approval:
-
-1. Recheck remote ancestry, approved HEADs, version/tag absence and artifact hashes.
-2. Publish inspected core2.0.0, client2.0.0, then initializer2.0.0; core must be
-   available before the initializer. Use browser2FA; never expose credentials.
-3. Tag the verified `/v2` Go tree v2.0.0, verify public proxy/checksum resolution,
-   then fresh-install the versioned CLI and inspect its generated SDK requirement.
-4. Verify public-only npm/Go consumers, all adapters, HTTP/errors/uploads/IPC,
-   docs deployment and registry README contents before claiming success.
-
-Post-publication installation commands (not executable against public v2 yet):
-
-```sh
-npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --yes --pm=npm
-go install github.com/CellsWeb/crpc-go/v2/cmd/crpc-go@v2.0.0
-```
-
-Rollback does not overwrite versions/tags: stop remaining publication, document
-any partial release, restore a prior npm dist-tag only with author approval, and
-publish a reviewed forward fix if needed. Existing Go tags remain immutable;
-retraction requires a separately approved subsequent release. Users can explicitly
-pin the compatible prior v1 line while planning the documented security migration.
-No release action is authorized by preparation alone.
+The coordinated2.0.0 release is published: npm core/client/initializer2.0.0 and
+Go github.com/CellsWeb/crpc-go/v2@v2.0.0. Existing v1 artifacts/tags remain immutable.
+See [installation](docs/getting-started.md) and [v2 migration](docs/hardening-migration.md).
 
 ## Checklist for future releases
 

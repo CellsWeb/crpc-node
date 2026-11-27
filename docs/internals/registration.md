@@ -39,7 +39,7 @@ are read from middlewares.ts/js/mjs first, then supported run/constants fallback
 Use the documented co-located files instead of relying on unusual fallbacks.
 
 Strict mode defaults on in production and propagates import failures. On the
-unpublished P1 hardening branch, broken middleware modules, function constants and
+published v2 implementation, broken middleware modules, function constants and
 attachment modules fail startup even with strict=false; they can contain auth
 configuration. Other broken function imports retain the existing strict-mode
 behavior. Before buildRegistry returns, all declared middleware dependencies are
@@ -77,9 +77,9 @@ precedence before adding generator fields. Tests in core-rpc.test.ts and
 security-hardening.test.ts plus generated-project suites exercise these paths;
 [the test map](testing.md) links the exact locations.
 
-## P2-B candidate: duplicate registration
+## v2: duplicate registration
 
-The unpublished hardening candidate rejects two different directories declaring
+The published v2 implementation rejects two different directories declaring
 the same middleware name, or two logical function paths resolving to the same
 namespace.functionName key. This is fatal even with strict:false: discovery order
 must never select an accidental replacement. Errors name both source paths and

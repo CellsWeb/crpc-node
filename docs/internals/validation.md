@@ -47,7 +47,7 @@ that violates its contract becomes schema_mismatch. Keep internal diagnostics in
 server logs rather than exposing arbitrary exception details as public metadata.
 
 The Node and Fetch interceptors catch handled errors, serialize an error envelope
-and use HTTP200 by default. useHttpStatusCodes invokes the explicit mapper.
+and use HTTP 200 by default. useHttpStatusCodes invokes the explicit mapper.
 Unknown paths/OPTIONS/native parser rejections may be outside that RPC path;
 never write tests that infer error vocabulary from status alone. Telemetry gets
 the chosen code/duration, but failures in telemetry do not replace the RPC result.

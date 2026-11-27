@@ -1,8 +1,8 @@
-# P1–P2 hardening release candidate migration
+# Migrate from v1 to v2
 
-This is the coordinated **2.0.0 release candidate**, not a published release.
-The approved major version accounts for the intentional hardening changes below.
-Use candidate artifacts until public installation is independently verified.
+Install the published 2.0.0 packages/module, then review the intentional compatibility
+changes below before deploying. Wire envelopes and default application HTTP 200 are
+preserved; old insecure configuration is not silently accepted.
 
 ## Shared contracts retained
 
@@ -18,8 +18,9 @@ are not a new supported wire format. No replacement docs-visibility flag exists.
 
 ## Registration and readiness
 
-Fix missing middleware references, invalid registry identifiers, broken companion
-modules and accidental duplicate keys before starting a server. Integrity checks
+Fix missing middleware references, broken companion modules and accidental
+duplicate keys before starting a server. Use valid HTTP routing identifiers;
+request identifier checks happen at transport intake. Integrity checks
 now run automatically through supported serving/invocation entrypoints; **do not
 add a mandatory initialization call**. An invalid registry cannot report healthy
 or dispatch work. Node retains filesystem discovery. Go retains global `init()`
@@ -107,20 +108,18 @@ bytes change without a changed URI/name/type needs an explicit refetch. These
 changes can alter request counts for code relying on previous collisions or
 callback-triggered effects.
 
-## v2 installation and compatibility
+## Install v2
 
-All three npm packages are prepared at **2.0.0**. Generated applications require
-core `^2.0.0`; publish core before the initializer. Do not mix the v2 initializer
-with a public v1 SDK or publish candidate artifacts over immutable v1 versions.
-The base and `/react` exports, ESM/CommonJS declarations and Node >=24 requirement
-are retained. React 19 is executed; the declared >=16.8 peer range is not a claim
-of testing every peer release.
+```sh
+npm install @cellsweb/rpc-core@2.0.0
+npm install @cellsweb/rpc-client@2.0.0
+npm create cellsweb-rpc-api@2.0.0 my-api -- --pm=npm --yes
+```
 
-After publication: `npm install @cellsweb/rpc-core@2.0.0` or
-`npm install @cellsweb/rpc-client@2.0.0`; initialize with
-`npm create cellsweb-rpc-api@2.0.0 my-api`. Before publication, use the inspected
-packed tarballs and explicitly select the candidate core tarball in generated
-projects. No public v2 installation is claimed.
+The initializer requires core^2.0.0. Public ESM/CJS declarations and base/react
+exports are preserved; Node 24 is primary. Review client response validation,
+query identity/cancellation and registry/proxy changes above. React 19 is exercised;
+>=16.8 peer metadata does not certify every older release.
 
 For the peer migration see [Go hardening migration](https://cellsweb.github.io/crpc-go/hardening-migration/).
 

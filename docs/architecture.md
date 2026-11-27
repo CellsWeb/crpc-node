@@ -1,39 +1,80 @@
-# Architecture and protocol
+# Follow one RPC request
 
-HTTP RPC dispatch uses one configured endpoint, normally POST /rpc:
+The server selects registered code and middleware. Caller JSON supplies input,
+not executable routes, identity or permission to skip checks.
 
-```json
-{"namespace":"public","functionName":"hello","data":{"name":"Alice"}}
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as HTTP adapter
+    participant R as Registry
+    participant M as Middleware
+    participant V as Schema validator
+    participant F as Function
+    C->>H: POST /rpc namespace, functionName, data
+    H->>H: Bound body and validate routing
+    H->>R: Resolve function key
+    R-->>H: Function and ordered attachments
+    H->>M: Verify headers, credentials, context
+    M-->>H: Trusted context or error
+    H->>V: Validate input
+    V->>F: Typed/validated input
+    F-->>V: Application result
+    V-->>H: Validate output
+    H-->>C: ok/data or error/code/message
+    H->>H: Finalize owned resources
 ```
 
-Success is `{status:'ok',data,meta?}`; application errors are
-`{status:'error',code,message,details?}`. Default handled application errors use
-HTTP 200. `useHttpStatusCodes:true` opts into status mapping. Transport/framing
-failures, custom HTTP routes and disabled/unknown documentation paths have their
-own statuses. HTTP 200 is not a proxy-cache/security guarantee; configure caches
-and monitoring for the actual envelope and route policy.
+## Registration and readiness
 
-JSON objects, arrays, scalars and explicit null preserve their shape. Omitted
-HTTP data defaults to `{}`; schema validation decides whether it is accepted.
-Middleware authenticates/authorizes before handler execution. Input and output
-validation remain active; no remote session/context bypass is provided.
+```mermaid
+flowchart LR
+    N[Node filesystem run/constants/middlewares] --> R[Registry]
+    G[Go explicit imports and registration] --> R
+    R --> I[Automatic integrity validation]
+    I -->|valid| S[Serving and invocation]
+    I -->|invalid| E[Fail readiness before dispatch]
+```
 
-Native Node intake streams JSON/multipart with bounded handling of rejected
-bodies. Fetch formData can buffer at its runtime boundary. Go fasthttp is
-transport-buffered before application multipart processing. Per-request limits
-and cleanup do not establish a zero-allocation or aggregate-memory guarantee.
+## Middleware and schemas
 
-Multipart requires both accelerated routing headers or neither, exact header/body
-agreement and routing text before files for headerless fallback. Only top-level
-files/direct arrays are supported. MIME detection is heuristic, not sanitization.
+```mermaid
+flowchart LR
+    H[Headers] --> A[First attachment]
+    A --> B[Next attachment]
+    B --> V[Input schema]
+    V --> F[Handler]
+    F --> O[Output schema]
+    O --> E[Envelope]
+    A -->|error| X[Stop execution]
+    B -->|error| X
+    V -->|invalid| X
+    O -->|invalid| X
+```
 
-Node TypeBox and Go native schemas have semantic overlap, not identical keyword,
-number or error-detail behavior. Node JSON.parse and Go HTTP JSON v2 differ on
-duplicate members; large integer and omitted-output conventions need explicit
-application contracts. See the sibling Go guide for bounded IPC 2 MiB framing and
-no-replay failure handling.
+Node validates middleware header/options schemas. Go's middleware schemas are
+metadata; the middleware performs its actual checks. Schemas never replace
+application authorization.
 
-Documentation is globally configured and never grants access to functions.
-Deprecated isPublic is ignored; middleware owns auth. Public schema projections
-omit configured middleware values/defaults but cannot classify secrets placed
-intentionally in public descriptions or constraints.
+## Multipart routing and ownership
+
+```mermaid
+flowchart TD
+    A[Multipart request] --> B{Both routing headers?}
+    B -->|yes| C[Resolve route and run access middleware]
+    B -->|neither| D[Read routing text parts before file parts]
+    B -->|only one| X[Reject]
+    D --> C
+    C -->|allowed| P[Bounded parse and temporary files]
+    C -->|denied| X
+    P --> Q[Verify body routing agrees with headers]
+    Q --> V[Validate and invoke]
+    Q -->|conflict or duplicate| X
+    V --> T[Execution settles]
+    T --> Z[Cleanup framework-owned uploads]
+    X --> Z
+```
+
+Fetch/runtime buffering can occur before fallback authorization; the guarantee is
+about saving framework-owned files, not zero network/runtime memory. Canceling
+an await is not rollback. Detailed proofs belong in [protocol internals](internals/protocol.md).

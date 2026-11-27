@@ -1,36 +1,37 @@
-# Worker execution
+# Run a function in a worker thread
 
-Functions can export `worker = true` to opt into the existing worker path. Keep
-handlers transport-neutral and use serializable inputs/results. A worker is not
-an authorization bypass: middleware and input/output checks still apply.
+Use a module-level flag for CPU-heavy, clone-compatible work. Middleware still runs
+on the main pipeline before worker dispatch.
 
-<!-- compile: worker.ts -->
-```typescript
+```ts
+// constants.ts — alongside normal input/output schemas
 export const worker = true;
-export async function run(input: { values: number[] }) {
-  return { total: input.values.reduce((sum, value) => sum + value, 0) };
-}
 ```
 
-Define schemas alongside the handler and build source for the selected runtime.
-Do not send live HTTP objects or database connections through a worker boundary.
-Framework-created UploadedFile values are supported; plain file-shaped JSON never
-grants filesystem access. Configure application-owned resources explicitly.
-Worker scheduling does not promise parallel speedup for every workload or replace
-upload/body bounds. Test worker functions on the deployment runtime; generated
-HTTP adapter smoke tests are not a benchmark or every-worker-feature matrix.
+| Control | Default / behavior |
+|---|---|
+| module `worker` | false; exported from run/constants module |
+| metadata.worker | declared compatibility field; not read as the dispatch flag |
+| API_WORKER_MAX_QUEUE_SIZE | 1000 waiting tasks; nonnegative safe integer;0 allows no waiting |
+| worker count | max(2,min(cpuCount-1,8)); no public CoreRpcOptions worker-count field |
+| full queue | queue_full; default RPC application HTTP 200, opt-in mapping503 |
+| cancellation | remove queued task or retire active worker; never replay automatically |
 
-## P2-A candidate: capacity and cancellation
+Pass serializable input/context. req, functions and AbortSignal do not cross the
+worker boundary; complex objects can lose semantics or fail cloning. Authentic
+uploaded files retain provenance; caller-forged file descriptors are rejected.
+Only access request-temporary files while your execution owns them.
 
-The unpublished candidate bounds waiting tasks to1000 by default. Set
-`API_WORKER_MAX_QUEUE_SIZE` to a nonnegative safe integer before the global pool
-is first used;0 allows only immediately available workers. Direct WorkerPool
-construction accepts an optional second queue-capacity argument. Invalid capacity
-fails configuration. Capacity counts waiting tasks separately from active workers.
+```mermaid
+flowchart LR
+    A[Main: middleware and validation] --> B{Idle worker?}
+    B -->|yes| W[Execute trusted handler]
+    B -->|no| Q{Queue has capacity?}
+    Q -->|yes| S[Bounded queue]
+    Q -->|no| E[queue_full]
+    S --> W
+    W --> O[Validate output on main]
+    X[Abort/deadline] --> C[Remove queued task or retire worker]
+```
 
-Excess calls receive the `queue_full` application error: HTTP200 by default,
-HTTP503 only with `useHttpStatusCodes`. Accepted tasks remain FIFO. Cancellation
-removes queued tasks immediately and detaches their listeners, restoring capacity.
-Active canceled tasks retire their worker; its task settles only after termination
-completes, then the pool replaces the slot. Failed calls are never replayed.
-Cancellation and termination do not promise rollback of application side effects.
+[Limits/cancellation](limits.md) · [Worker implementation](internals/client-workers.md).

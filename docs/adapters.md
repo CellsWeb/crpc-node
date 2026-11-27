@@ -42,9 +42,9 @@ multipart stream in unrelated middleware before CRPC. See [uploads](uploads.md)
 and [global docs controls](interactive-docs.md); production guards apply to all
 seven generated templates. Application errors retain default HTTP 200 envelopes.
 
-## P2-A candidate: trusted upstream proxies
+## v2: trusted upstream proxies
 
-This section describes the unpublished hardening candidate. Forwarding headers
+This section describes the published v2 implementation. Forwarding headers
 are ignored by default. To trust a proxy, enable `trustProxy` **and** list its
 actual socket addresses or CIDRs; a bare `trustProxy: true` no longer trusts any
 sender. Invalid rules fail construction.
@@ -60,8 +60,8 @@ Only configure addresses belonging to your deployment. Starting at the real
 socket peer, the resolver walks X-Forwarded-For right to left while each hop is
 trusted, stopping at the nearest untrusted hop. It ignores a spoofed prefix beyond
 that boundary. X-Real-IP is a fallback only from a verified trusted peer when
-X-Forwarded-For is absent. Malformed relevant hops, excessive chains (over64 hops
-or4096 characters) and missing peers produce `unknown`; IPv4-mapped IPv6 addresses
+X-Forwarded-For is absent. Malformed relevant hops, excessive chains (over 64 hops
+or 4096 characters) and missing peers produce `unknown`; IPv4-mapped IPv6 addresses
 are normalized. Use IPv4 CIDRs for mapped peers. Configure upstream proxies to
 replace or correctly append forwarding headers; IP metadata is not authentication.
 

@@ -1,32 +1,88 @@
-# CLI
-
-The scaffolder creates a project; `@cellsweb/rpc-core` supplies its runtime `crpc`
-binary. Both packages expose that bin name, so use the project-local core CLI for
-development/builds rather than relying on global install ordering.
-
-Use the public initializer:
+# Scaffold and run an application
 
 ```sh
-npx create-cellsweb-rpc-api@2.0.0 my-api --framework=fastify --yes
+npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
 cd my-api
 npm run create:function -- --ns catalog --name get --contentType json
-npm run create:middleware -- --name tenantResolver --description 'Resolve tenant'
-npm run typecheck
-npm run build
-npm start
+npm run create:middleware -- --name apiKey --description 'Verify a service key'
 ```
 
-The equivalent npm initializer is `npm create cellsweb-rpc-api@latest`.
-`--skip-install` leaves dependency installation to you. See the contributor
-release guide for intentionally testing unpublished local changes.
+## Initializer flags and prompts
 
-`crpc dev [entry]` runs a TS watcher; `crpc build` runs tsc then tsc-alias with
-emitted-extension resolution; `crpc start [entry]` executes production JS. The
-generated project's devDependencies supply those tools. Bun execution is selected
-when the CLI itself runs under Bun; preserve the selected template/runtime.
+| Flag / argument | Default | Values / behavior |
+|---|---|---|
+| target directory | ./api | positional; prompted in interactive mode |
+| --name / -n | directory basename | package name; does not change target directory |
+| --pm | pnpm | npm /pnpm /yarn /bun |
+| --framework / -f | node | node, express, fastify, ultimate-express, hono, elysia, bun |
+| --yes / -y / --non-interactive | false | skip TTY questions; accept defaults |
+| --skip-install / --no-install | false | write files without installing |
 
-Function generation also supports JSON batch specs (`--batch`/`--file`). Node's
-function CLI accepts `--middlewares`; Go's CLI does not share every flag—attach
-Go middleware in the generated declaration file. Check each tool's own usage.
-`crpc test`, `test:watch`, `test:coverage`, `test:audit` invoke configured Vitest
-commands; the audit command is a test-report convenience, not security certification.
+Framework accepts canonical names,1–7 in the displayed order, and aliases such as
+vanilla/node.js, ue/ultimate, elysiajs and bun-native. Unknown framework text falls
+back to node; use canonical names in automation. TTY prompts ask target directory,
+package name, package manager and framework. Explicit flags bypass their question.
+
+## Function and middleware generators
+
+| Function flag | Default / required |
+|---|---|
+| --ns / --namespace | required in single-function mode |
+| --name / -n | required in single-function mode |
+| --contentType | json; text containing multipart selects multipart |
+| --middlewares | comma-separated existing names; empty list |
+| --functionsDir / --dir | configured/discovered functions directory |
+| --batch | JSON object/array of specs |
+| --file | JSON spec file; takes precedence over --batch |
+
+| Middleware flag | Default / required |
+|---|---|
+| --name / -n | required in single mode |
+| --description / -d | optional; generated fallback describes transformations for that middleware |
+| --middlewaresDir / --dir | configured/discovered middleware directory |
+| --batch / --file | JSON middleware specs; file takes precedence |
+
+Interactive function prompts: namespace selection/new namespace, unique function
+name, content type and available middleware multi-selection. Middleware prompts:
+unique name and description. Duplicate-name retries are bounded; cancellation
+exits without inventing a registration replacement.
+
+```sh
+npm run create:function -- --batch '[{"namespace":"catalog","name":"list","contentType":"json","middlewares":[]}]'
+npm run create:middleware -- --batch '[{"name":"audit","description":"Record operations"}]'
+```
+
+## Runtime commands
+
+| crpc command | What runs |
+|---|---|
+| dev [entry] | tsx watch under Node, bun --watch under Bun |
+| build | tsc, then tsc-alias -f |
+| start [entry] | node/bun compiled entry; production environment |
+| test / test:watch | Vitest run/watch |
+| test:coverage | Vitest coverage (requires the application's chosen coverage provider) |
+| test:audit | Vitest verbose +JSON report in audit-reports/security-audit.json |
+| create:function / create:middleware | project override script if present, otherwise built-in generator |
+
+Remaining compiler/test flags are forwarded to those external tools. No RPC-core
+version-display command is implemented; inspect npm package metadata instead.
+Directory detection uses RPC_FUNCTIONS_DIR/RPC_MIDDLEWARES_DIR, package.json crpc
+configuration, recognized server declarations and normal src defaults.
+
+[Every parsed flag/prompt/source](reference/cli.md) · [Programmatic scaffolding](reference/core.md) ·
+[Project files](project-structure.md).
+
+## Batch specification fields
+
+| Function spec | Middleware spec |
+|---|---|
+| namespace (alias ns), name (aliases fn/functionName) | name |
+| contentType (alias type): json or multipart | description |
+| middlewares: string[], description, targetDir | targetDir |
+
+A middleware batch item can also be a name string. Item targetDir overrides the
+command's directory in batch/file mode. Interactive names use letter-led
+alphanumeric identifiers; namespaces use lowercase dot-separated segments.
+Use a new/empty project target and preserve your work before rerunning generators:
+the initializer copies files into existing directories. Do not rely on its printed
+non-overwrite notice as a backup guarantee.

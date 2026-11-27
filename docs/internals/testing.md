@@ -2,7 +2,7 @@
 
 A test should reproduce behavior at the layer that owns it. Parser mocks alone
 cannot establish socket behavior; source imports alone cannot establish packed
-exports; HTTP200 alone cannot establish a correct RPC or documentation response.
+exports; HTTP 200 alone cannot establish a correct RPC or documentation response.
 
 ## Source-to-test map
 

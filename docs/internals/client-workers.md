@@ -55,7 +55,7 @@ The SDK has no upload-progress callback API; native XHR cancellation/error handl
 remain unchanged. Full device/Hermes file I/O requires a native application test.
 
 Client1.0.25 includes this correction;1.0.24 and older select XHR whenever it
-exists. See [client transport configuration](../client.md#multipart-fetch-configuration).
+exists. See [client transport configuration](../client.md#request-flow).
 
 ## React entrypoint
 
@@ -94,7 +94,7 @@ sequenceDiagram
 ```
 
 Raw req/functions/AbortSignal are excluded from serialized context. On the
-unpublished P1 hardening branch, file helpers are rehydrated only at positions
+published v2 implementation, file helpers are rehydrated only at positions
 identified by the parent as actual UploadedFile instances. The position manifest
 is outside user input; JSON objects with matching path/filename/byteLength fields
 gain no filesystem methods. Genuine multipart uploads and trusted in-process

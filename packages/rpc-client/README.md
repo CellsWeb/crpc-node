@@ -4,7 +4,7 @@
   </a>
 </p>
 
-> **CellsWeb RPC 2.0.0 documentation.** Commands target v2. Before public availability, use the inspected candidate tarballs for installation tests; no public installation is implied by these examples.
+> **CellsWeb RPC 2.0.0 is published.** Install the packages from the public npm registry using the commands below.
 
 # @cellsweb/rpc-client
 

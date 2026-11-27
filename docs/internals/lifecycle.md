@@ -80,7 +80,7 @@ HTTP clients. Do not apply HTTP omission defaults to this path by assumption.
 ## Error and resource ownership
 
 Interceptors catch exceptions with toAppError, project AppError.toClientPayload,
-serialize safely and select HTTP200 unless useHttpStatusCodes is enabled.
+serialize safely and select HTTP 200 unless useHttpStatusCodes is enabled.
 Telemetry callback failures are contained. Transport/framework failures occurring
 outside these wrappers may have different statuses. Cleanup runs in finally even
 when schemas, middleware, handlers or output validation fail. Disconnected peers
@@ -90,9 +90,9 @@ To extend intake, change the relevant parser and both transport wrappers only as
 needed. To change execution, start in pipeline.ts and verify native/Fetch/execute,
 pre-auth deduplication and output failures. See the [test map](testing.md).
 
-## P2-A candidate: response lifetime versus execution lifetime
+## v2: response lifetime versus execution lifetime
 
-The unpublished candidate starts one deadline at RPC intake, including body reads
+The v2 implementation starts one deadline at RPC intake, including body reads
 and middleware. `API_REQUEST_TIMEOUT_MS` defaults to30000ms; a value at or below0
 disables it. Timeout aborts the context signal with the existing timeout error.
 Native request/response/socket disconnects and Fetch Request.signal also abort it.

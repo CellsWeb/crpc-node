@@ -1,4 +1,4 @@
-> **CellsWeb RPC 2.0.0 documentation.** Commands target v2. Before public availability, use the inspected candidate tarballs for installation tests; no public installation is implied by these examples.
+> **CellsWeb RPC 2.0.0 is published.** Install the packages from the public npm registry using the commands below.
 
 # Generated CellsWeb RPC application
 
@@ -13,7 +13,7 @@ npm start
 ```
 
 The generated core requirement is ^2.0.0 and resolves from public npm after v2 publication.
-Before publication, explicitly select the candidate core tarball.
+Install dependencies from public npm; the generated core dependency selects compatible v2 releases.
 Use ordinary package installation; no local SDK checkout or override is required.
 
 Use npm run dev for Node development. For Bun select Bun execution, for example

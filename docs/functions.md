@@ -1,46 +1,49 @@
-# Functions and contracts
+# Create your first function
 
-A namespace maps to directories below `functionsDir`. Each function exports
-contracts, optional middleware attachments and a named or default `run` handler.
-Use the generator to create the current layout; imports below use emitted `.js`
-paths so the examples also compile under NodeNext.
+A directory defines one operation. Discovery derives the namespace from parent
+directories; `run.ts` supplies its handler.
 
-<!-- compile: functions/hello/constants.ts -->
-```typescript
-import { Type, type Static } from '@sinclair/typebox';
-export const metadata = { description: 'Greet a named caller', tags: ['example'] };
-export const contentType = 'application/json';
-export const inputSchema = Type.Object({ name: Type.String({ minLength: 1 }) });
-export const outputSchema = Type.Object({ greeting: Type.String() });
-export type Input = Static<typeof inputSchema>;
-export type Output = Static<typeof outputSchema>;
+```sh
+npm run create:function -- --ns public --name helloAgain --contentType json
 ```
 
-<!-- compile: functions/hello/run.ts -->
-```typescript
-import type { MiddlewareContext } from '@cellsweb/rpc-core';
-import type { Input, Output } from './constants.js';
-export async function run(input: Input, _context: MiddlewareContext): Promise<Output> {
-  return { greeting: `Hello, ${input.name}!` };
-}
-```
+For a complete `public.hello` function, place these files in
+`src/functions/public/hello/`:
 
-<!-- compile: functions/protected/middlewares.ts -->
-```typescript
-import { defineMiddlewares } from '@cellsweb/rpc-core';
-export const middlewares = defineMiddlewares([{ name: 'auth', options: { role: 'reader' } }]);
-```
+=== "constants.ts"
 
-The last block belongs to a protected function; the basic hello handler can run
-without it. The attachment refers to an application middleware module. It executes before
-input validation and the handler; output validation still runs before success.
-The framework exports `MiddlewareContext`, not a `Context` type. Request identity
-must be populated by verified middleware, not trusted from remote request data.
+    ```ts
+    --8<-- "docs/examples/hello/constants.ts"
+    ```
 
-`metadata` may describe the function, tags and deprecation. The optional legacy
-`FunctionMetadata.isPublic` remains deprecated and ignored. It controls no docs
-visibility, authentication, registration or execution. New modules omit it.
+=== "run.ts"
 
-HTTP data preserves object/array/scalar/null shape. Omitted data defaults to an
-empty object; a nullable string union therefore rejects omission but accepts
-explicit null. [Schemas](schemas.md) define which shapes a handler accepts.
+    ```ts
+    --8<-- "docs/examples/hello/run.ts"
+    ```
+
+=== "middlewares.ts"
+
+    ```ts
+    --8<-- "docs/examples/hello/middlewares.ts"
+    ```
+
+| File | Responsibility |
+|---|---|
+| `constants.ts` | Schemas, content type, descriptive metadata, module-level worker flag |
+| `run.ts` | `run(input, context)` returns the application result |
+| `middlewares.ts` | Ordered names/options of server-registered middleware |
+| `test.ts` | Generated regression tests; edit alongside the contract |
+
+A nested path `src/functions/admin/products/create/run.ts` becomes
+namespace `admin.products`, functionName `create`, key `admin.products.create`.
+Source/compiled companion selection is automatic. Duplicate logical keys and
+missing/broken middleware dependencies fail readiness automatically; no manual
+registry initialization call is required.
+
+Common mistakes: returning `{status:"ok",data:…}` from `run` double-wraps the result;
+return the application data. A worker runs only when `worker` is exported at module
+level, not merely when metadata contains `worker:true`.
+
+[constants.ts reference](reference/contracts.md) · [Handler/context contract](context.md) ·
+[Attach middleware](middlewares.md) · [Discovery diagram](architecture.md).

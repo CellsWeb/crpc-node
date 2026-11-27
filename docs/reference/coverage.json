@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "069786381fba776dd4cc1c88d4fcf8d171270e2f",
+  "records": 1349,
+  "documented": 1349,
+  "justifiedExclusions": [
+    {
+      "identifier": "Error/Object built-in inherited members",
+      "reason": "Standard JavaScript platform members are not reclassified as CellsWeb APIs; custom exported fields are inventoried."
+    },
+    {
+      "identifier": "WorkerPool/ExecutionScope/queryKey private module exports",
+      "reason": "Not exported by the npm entrypoints; described only as internals or public behavior, not importable application APIs."
+    }
+  ],
+  "missingReference": [],
+  "baselineExactIdentifierMentions": 109,
+  "beforeMentionMethod": "Exact text search only; not a claim of semantic coverage",
+  "behaviorLimitations": [
+    "@cellsweb/rpc-core:CoreRpcOptions.onTelemetry",
+    "@cellsweb/rpc-core:FunctionMetadata.worker"
+  ],
+  "sourceAPIUnchanged": true
+}
