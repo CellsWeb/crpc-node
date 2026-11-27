@@ -1,6 +1,6 @@
 {
   "name": "create-cellsweb-rpc-api",
-  "version": "1.0.31",
+  "version": "2.0.0",
   "type": "module",
   "publishConfig": {
     "access": "public"

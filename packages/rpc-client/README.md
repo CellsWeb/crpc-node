@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
@@ -14,8 +16,9 @@ React and React Native. Make typed function calls, forward credentials, upload
 files and handle structured errors. React consumers also get a provider, query
 hook and mutation hook through the separate `/react` entrypoint.
 
-This **1.0.26 documentation patch** preserves the implementation from 1.0.25,
-including browser multipart honoring a custom fetchFn. Node tooling/runtime
+This **2.0.0 candidate** includes response validation and React query correctness
+changes, while retaining browser multipart/custom fetch support. Review the
+[v2 migration guide](https://cellsweb.github.io/crpc-node/hardening-migration/). Node tooling/runtime
 requires Node>=24.0.0; browser and React Native support use their own networking
 APIs. React is an optional peer (>=16.8.0), unnecessary for base-package usage.
 
@@ -56,7 +59,7 @@ validator or generated server contract. The server validates its own schemas.
 ## Installation
 
 ```sh
-npm install @cellsweb/rpc-client@1.0.26
+npm install @cellsweb/rpc-client@2.0.0
 ```
 
 For React, install React in your application as usual. Import base APIs from

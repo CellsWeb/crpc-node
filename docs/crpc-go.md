@@ -1,9 +1,11 @@
 # Go interoperability
 
 Node and Go share the HTTP request shape and default application-error envelopes.
-Go v1.0.2 includes bounded stdio framing and the earlier hardening fixes. Install
-`github.com/CellsWeb/crpc-go/cmd/crpc-go@v1.0.2` for a CLI that generates the
-matching SDK dependency. Local workspaces are for deliberate SDK development.
+The coordinated Go v2 candidate uses `github.com/CellsWeb/crpc-go/v2`. After
+publication, install `github.com/CellsWeb/crpc-go/v2/cmd/crpc-go@v2.0.0` for a CLI
+that generates the matching v2 SDK dependency. Before publication use explicit
+candidate artifacts; public v1.0.2 remains unchanged. Local workspaces are for
+deliberate SDK development.
 
 Both runtimes preserve explicit HTTP null and default omitted HTTP data to {}.
 TypeBox unions and native Go optional/nullable schemas still have different

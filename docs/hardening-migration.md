@@ -1,9 +1,8 @@
 # P1–P2 hardening release candidate migration
 
-This is an **unpublished, version-neutral candidate** for independent release
-review. It does not change the versions already available from npm or the Go
-proxy. Keep the existing installation instructions for released artifacts until
-new versions are approved, published and tested from public registries.
+This is the coordinated **2.0.0 release candidate**, not a published release.
+The approved major version accounts for the intentional hardening changes below.
+Use candidate artifacts until public installation is independently verified.
 
 ## Shared contracts retained
 
@@ -108,22 +107,31 @@ bytes change without a changed URI/name/type needs an explicit refetch. These
 changes can alter request counts for code relying on previous collisions or
 callback-triggered effects.
 
-## Version and distribution proposal — approval required
+## v2 installation and compatibility
 
-Recommend **@cellsweb/rpc-core 2.0.0**, **@cellsweb/rpc-client 2.0.0** and
-**create-cellsweb-rpc-api 2.0.0**. Core rejects previously accepted configuration;
-client query/manual cancellation behavior can affect integrations; the initializer
-must select the new core major. Treat this as a coordinated compatibility release,
-not a security patch exemption from [Semantic Versioning](https://semver.org/).
+All three npm packages are prepared at **2.0.0**. Generated applications require
+core `^2.0.0`; publish core before the initializer. Do not mix the v2 initializer
+with a public v1 SDK or publish candidate artifacts over immutable v1 versions.
+The base and `/react` exports, ESM/CommonJS declarations and Node >=24 requirement
+are retained. React 19 is executed; the declared >=16.8 peer range is not a claim
+of testing every peer release.
 
-No package version or dependency is changed by this candidate. Current generated
-projects still declare core `^1.0.34`; that range intentionally cannot select 2.x.
-After approval, prepare a separate metadata change to core `^2.0.0`, publish core
-before the initializer, and verify clean public installs. Do not publish the
-version-neutral rehearsal tarballs under the already-published 1.x versions.
-The base and `/react` client exports and core ESM/CommonJS declarations remain.
-Node >=24.0.0 remains declared; Bun is tested separately. React 19 is executed in
-the candidate tests; the existing >=16.8 peer range is not proof of testing every
-older React release.
+After publication: `npm install @cellsweb/rpc-core@2.0.0` or
+`npm install @cellsweb/rpc-client@2.0.0`; initialize with
+`npm create cellsweb-rpc-api@2.0.0 my-api`. Before publication, use the inspected
+packed tarballs and explicitly select the candidate core tarball in generated
+projects. No public v2 installation is claimed.
 
 For the peer migration see [Go hardening migration](https://cellsweb.github.io/crpc-go/hardening-migration/).
+
+## Accepted performance and runtime limits
+
+The maintainer accepts the measured Bun Fetch cost of bounded incoming streams
+for v2. Local synthetic echo/multipart benchmarks showed roughly 20–29% lower
+throughput than the pre-hardening baseline. This is not a production guarantee.
+Two final safe-optimization experiments were rejected; no rejected prototype is
+included. Native Node JSON remains broadly stable. The verified Go multipart
+optimization is retained. Never bypass received-byte counting based on declared
+Content-Length. Existing file-array completion ordering, worker-context
+serialization and physical Hermes-device testing limitations remain. Bun may use
+`file` as the fallback name for a zero-byte multipart upload.

@@ -1,47 +1,39 @@
 # Release engineering
 
-## Documentation-only patch line
+## Coordinated2.0.0 candidate — unpublished
 
-The documentation restoration uses @cellsweb/rpc-core1.0.35,
-@cellsweb/rpc-client1.0.26 and create-cellsweb-rpc-api1.0.31. Their runtime code,
-exports and dependencies are unchanged from core1.0.34/client1.0.25/scaffolder1.0.30.
-Complete package READMEs and original branding are restored. Generated projects
-still require core^1.0.34, which accepts the new core patch; no template dependency
-change is needed. Publish only inspected exact tarballs after validation and approval.
+Prepare @cellsweb/rpc-core2.0.0, @cellsweb/rpc-client2.0.0 and
+create-cellsweb-rpc-api2.0.0 together. The initializer requires core^2.0.0.
+Go SDK/CLI uses github.com/CellsWeb/crpc-go/v2 at v2.0.0; never tag the v1
+module path with a v2 tag. See [migration](docs/hardening-migration.md).
 
-Go remains **v1.0.2**. GitHub/MkDocs corrections do not require a new module tag.
-Never recreate or move v1.0.2 for a documentation-site update.
+The currently public v1 line (core1.0.35/client1.0.26/initializer1.0.31 and
+Go v1.0.2) remains immutable and available. Candidate tarball/private-proxy
+installation tests are not public-registry availability checks.
 
-## Published runtime history
+After independent verification and explicit publication approval:
 
-Core1.0.34 and scaffolder1.0.30 include the verified hardening, adapter and docs
-control fixes. Client1.0.25 fixes browser multipart custom fetch while retaining
-native FormData/XHR. Go v1.0.2 includes bounded2,097,152-byte stdio lines; Unix
-framing, lifecycle and error semantics remain as documented.
+1. Recheck remote ancestry, approved HEADs, version/tag absence and artifact hashes.
+2. Publish inspected core2.0.0, client2.0.0, then initializer2.0.0; core must be
+   available before the initializer. Use browser2FA; never expose credentials.
+3. Tag the verified `/v2` Go tree v2.0.0, verify public proxy/checksum resolution,
+   then fresh-install the versioned CLI and inspect its generated SDK requirement.
+4. Verify public-only npm/Go consumers, all adapters, HTTP/errors/uploads/IPC,
+   docs deployment and registry README contents before claiming success.
 
-Those versions are already public. Earlier wording that called client1.0.25 or
-Go v1.0.2 unpublished described preparation, not the current distribution state.
-The source heads are Node82d126735ecf0c5c53008b3e2f1213bb4b824031 and
-Go490b39cb381a0b7ca6da5bd3a7a42da694dc8e2b. The earlier client1.0.24/Go v1.0.1
-releases remain available for migration history, as does historical Go v1.0.0.
+Post-publication installation commands (not executable against public v2 yet):
 
 ```sh
-npm create cellsweb-rpc-api@latest my-api -- --framework=node --yes --pm=npm
-# Exact documentation-refresh initializer:
-npx create-cellsweb-rpc-api@1.0.31 my-api --framework=node --yes --pm=npm
+npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --yes --pm=npm
+go install github.com/CellsWeb/crpc-go/v2/cmd/crpc-go@v2.0.0
 ```
 
-```sh
-go install github.com/CellsWeb/crpc-go/cmd/crpc-go@v1.0.2
-crpc-go init my-go-api
-cd my-go-api
-go mod tidy
-go build ./...
-go test ./...
-```
-
-A versioned installed Go CLI selects its matching SDKv1.0.2. Source/VCS builds
-retain the older v1.0.0 fallback; use an explicit workspace for local SDK work.
+Rollback does not overwrite versions/tags: stop remaining publication, document
+any partial release, restore a prior npm dist-tag only with author approval, and
+publish a reviewed forward fix if needed. Existing Go tags remain immutable;
+retraction requires a separately approved subsequent release. Users can explicitly
+pin the compatible prior v1 line while planning the documented security migration.
+No release action is authorized by preparation alone.
 
 ## Checklist for future releases
 

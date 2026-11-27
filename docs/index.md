@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
@@ -37,7 +39,7 @@ semantic parity does not mean identical implementation or every error detail.
 
 Build schema-validated RPC functions with a shared middleware pipeline across
 Node/Bun HTTP adapters. See [release status and installation](getting-started.md)
-for core 1.0.35, client 1.0.26 and scaffolder 1.0.31.
+for core 2.0.0, client 2.0.0 and scaffolder 2.0.0.
 
 - [Functions](functions.md) and [schemas](schemas.md)
 - [Middleware and authentication](middlewares.md)

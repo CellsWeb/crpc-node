@@ -1,17 +1,17 @@
 # Changelog
 
-## P1–P2 hardening candidate — unpublished; versions pending approval
+## 2.0.0 — release candidate, unpublished
 
-- Fail closed on invalid/duplicate registries with automatic readiness validation;
-  preserve filesystem discovery, middleware order and HTTP 200 application errors.
-- Secure CORS credentials, trusted proxy extraction and worker file provenance.
-- Bound worker admission and engine-controlled request intake; make cancellation,
-  execution deadlines and upload ownership coherent across terminal paths.
-- Validate client response envelopes and stabilize React callbacks/query identity.
-- No package/dependency/API version bumps in this review tree. Proposed coordinated
-  2.0.0 releases require author approval and separate distribution metadata work.
-- See [hardening migration](docs/hardening-migration.md) for intentional behavior
-  changes, deployment configuration and retained limitations.
+- Coordinated major release for fail-closed registry integrity, explicit trusted
+  proxy configuration, bounded intake/worker queues and upload ownership.
+- Preserve single-endpoint RPC, schemas, middleware and default HTTP 200 errors.
+- Validate malformed client envelopes and stabilize React callbacks/query keys.
+- Node packages and generated core dependency target 2.0.0; Go uses `/v2`, with
+  matching CLI version and generated SDK selection.
+- Retain verified Go multipart allocation optimization. Accept documented Bun
+  Fetch stream-bounding overhead; no rejected optimization prototype is included.
+- See [migration](docs/hardening-migration.md) before upgrading. This branch is not
+  evidence of public npm/Go-proxy publication.
 
 ## Documentation restoration — core1.0.35 / client1.0.26 / scaffolder1.0.31
 

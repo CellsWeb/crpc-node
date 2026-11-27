@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
@@ -15,8 +17,7 @@ JSON/multipart handling, environment configuration and a project-local CLI.
 Choose native Node, Bun, Express, Fastify, Hono, Elysia or Ultimate Express while
 keeping function and middleware modules independent of the HTTP adapter.
 
-This **1.0.31 documentation patch** preserves the generator/template runtime from
-1.0.30. Requires **Node>=24.0.0**, with Node 24 LTS the primary toolchain; Bun 1.3.11
+This **2.0.0 candidate** generates applications requiring core^2.0.0. Requires **Node>=24.0.0**, with Node 24 LTS the primary toolchain; Bun 1.3.11
 is tested separately. This package generates the project. The installed
 `@cellsweb/rpc-core` supplies the project's runtime and `crpc` executable.
 
@@ -55,7 +56,7 @@ The correct npm initializer name is **cellsweb-rpc-api**, not
 create-create-cellsweb-rpc-api. For an exact generator version:
 
 ```sh
-npx create-cellsweb-rpc-api@1.0.31 my-api --framework=node --yes --pm=npm
+npx create-cellsweb-rpc-api@2.0.0 my-api --framework=node --yes --pm=npm
 ```
 
 Once running (port4000 by default), invoke the generated hello function:
@@ -87,7 +88,7 @@ pnpm create cellsweb-rpc-api@latest my-api
 For automation, provide the target directory first and explicit flags:
 
 ```sh
-npx create-cellsweb-rpc-api@1.0.31 generated-api \
+npx create-cellsweb-rpc-api@2.0.0 generated-api \
   --framework=fastify --name=example-api --pm=npm --yes --skip-install
 cd generated-api
 npm install
@@ -121,13 +122,13 @@ The CLI's framework aliases are conveniences; prefer the canonical names below.
 | `bun` | Native Bun.serve | Bun |
 
 ```sh
-npx create-cellsweb-rpc-api@1.0.31 node-api --framework=node --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 express-api --framework=express --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 fastify-api --framework=fastify --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 ultimate-api --framework=ultimate-express --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 hono-api --framework=hono --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 elysia-api --framework=elysia --yes --skip-install
-npx create-cellsweb-rpc-api@1.0.31 bun-api --framework=bun --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 node-api --framework=node --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 express-api --framework=express --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 fastify-api --framework=fastify --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 ultimate-api --framework=ultimate-express --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 hono-api --framework=hono --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 elysia-api --framework=elysia --yes --skip-install
+npx create-cellsweb-rpc-api@2.0.0 bun-api --framework=bun --yes --skip-install
 ```
 
 For a Bun application, install/run using Bun after generation:
@@ -164,10 +165,10 @@ my-api/
     test/                      # test context and lifecycle helpers
 ```
 
-Inspect generated files as application-owned code. The initializer currently
-requests **core^1.0.34**; this compatible range includes the documentation-only
-1.0.35 patch. It is intentionally unchanged because no new runtime dependency is
-required. Generated servers do not depend on rpc-client; your frontend does.
+Inspect generated files as application-owned code. This v2 initializer requests
+**core^2.0.0**. Before publication, select the inspected candidate tarball explicitly;
+after publication this range resolves compatible v2 releases from public npm.
+Generated servers do not depend on rpc-client; your frontend does.
 
 ## Functions and middleware
 

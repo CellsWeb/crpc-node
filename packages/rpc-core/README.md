@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
@@ -14,7 +16,8 @@ validate their contracts with TypeBox, and expose them through a single HTTP
 RPC endpoint. Share application functions across native Node HTTP, Bun, Express,
 Fastify, Hono, Elysia and Ultimate Express adapters.
 
-This **1.0.35 documentation patch** preserves the runtime APIs of 1.0.34.
+This **2.0.0 candidate** includes verified security and correctness hardening.
+Review the [v2 migration guide](https://cellsweb.github.io/crpc-node/hardening-migration/) before upgrading.
 Node **24 LTS** is the primary runtime; the declared minimum is Node 24.0.0.
 Bun is tested separately. Browser/mobile applications use the client package.
 
@@ -62,7 +65,7 @@ there is no zero-overhead, zero-buffering or security-certification promise.
 For an existing TypeScript application:
 
 ```sh
-npm install @cellsweb/rpc-core@1.0.35 @sinclair/typebox
+npm install @cellsweb/rpc-core@2.0.0 @sinclair/typebox
 npm install --save-dev typescript tsx @types/node
 ```
 

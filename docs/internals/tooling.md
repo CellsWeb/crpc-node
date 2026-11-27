@@ -9,7 +9,7 @@ layout; they do not remove or rename either executable.
 [packages/create-cellsweb-rpc-api/bin/create.js](https://github.com/CellsWeb/crpc-node/blob/main/packages/create-cellsweb-rpc-api/bin/create.js) parses interactive
 or flag-driven project/framework choices, copies template content, selects a
 server from templates/servers, writes the project manifest/tsconfig/scripts and
-optionally installs dependencies. The generated core range is ^1.0.34 and the
+optionally installs dependencies. The generated core range is ^2.0.0 and the
 Node engine range is >=24.0.0. Published user setup requires no local SDK link.
 
 The template tree owns env parsing, sample functions/middleware, application

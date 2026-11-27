@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
@@ -41,11 +43,11 @@ semantic parity does not mean identical implementation or every error detail.
 
 ## Install the packages
 
-Release versions: **@cellsweb/rpc-core@1.0.35**, **@cellsweb/rpc-client@1.0.26** and
-**create-cellsweb-rpc-api@1.0.31**. Generate an application from npm:
+Candidate versions: **@cellsweb/rpc-core@2.0.0**, **@cellsweb/rpc-client@2.0.0** and
+**create-cellsweb-rpc-api@2.0.0**. Generate an application from npm:
 
 ```sh
-npm create cellsweb-rpc-api@latest my-api -- --framework=node --yes --pm=npm
+npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --yes --pm=npm
 cd my-api
 npm run typecheck
 npm run build
@@ -53,10 +55,10 @@ npm test
 npm start
 ```
 
-For reproducible scaffolding, use `npx create-cellsweb-rpc-api@1.0.31 my-api
+For reproducible scaffolding, use `npx create-cellsweb-rpc-api@2.0.0 my-api
 --framework=node --yes --pm=npm`. For an existing application, install the SDK you need:
-`npm install @cellsweb/rpc-core@1.0.35` or
-`npm install @cellsweb/rpc-client@1.0.26`.
+`npm install @cellsweb/rpc-core@2.0.0` or
+`npm install @cellsweb/rpc-client@2.0.0`.
 
 Node 24 LTS is primary; packages require Node>=24.0.0. Verified toolchains include
 Node 24.0.0/24.15.0 and Bun 1.3.11. Choose Node, Bun, Elysia, Express, Fastify, Hono

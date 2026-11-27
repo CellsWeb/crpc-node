@@ -1,3 +1,5 @@
+> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+
 # Generated CellsWeb RPC application
 
 Node 24 LTS is primary (engines >=24.0.0). Bun/Elysia templates run under Bun,
@@ -10,7 +12,8 @@ npm run build
 npm start
 ```
 
-The generated core requirement is ^1.0.34 and resolves from public npm.
+The generated core requirement is ^2.0.0 and resolves from public npm after v2 publication.
+Before publication, explicitly select the candidate core tarball.
 Use ordinary package installation; no local SDK checkout or override is required.
 
 Use npm run dev for Node development. For Bun select Bun execution, for example

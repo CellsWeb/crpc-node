@@ -1,6 +1,6 @@
 # Public API reference
 
-This describes core 1.0.35 and client 1.0.26 exports (unchanged runtime APIs). See
+This describes core 2.0.0 and client 2.0.0 exports (unchanged runtime APIs). See
 [installation](getting-started.md) and the generated package declarations.
 
 `@cellsweb/rpc-core` exports CoreRPC, CoreRpcOptions, middleware/registry types,

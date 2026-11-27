@@ -1,6 +1,6 @@
 # Client SDK and React
 
-Install `@cellsweb/rpc-client@1.0.26` from npm. React is optional and
+Install `@cellsweb/rpc-client@2.0.0` from npm. React is optional and
 has its own `@cellsweb/rpc-client/react` entry. The package supplies JSON and
 multipart callers; see [installation](getting-started.md).
 
