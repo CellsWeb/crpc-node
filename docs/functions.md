@@ -9,7 +9,8 @@ npm run create:function
 
 [Quickstart](quickstart.md) creates the application and middleware. For a noninteractive
 fresh target, use --ns catalog --name describe --contentType json
---middlewares tenantResolver,requestMeta. That mode can overwrite existing files.
+--middlewares tenantResolver,requestMeta. All modes refuse an existing final folder,
+even when empty. Edit generated files directly rather than regenerating over them.
 
 ## Edit run.ts: business logic
 

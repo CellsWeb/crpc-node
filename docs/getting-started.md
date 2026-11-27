@@ -1,12 +1,15 @@
 # Install Node, Bun and the SDK
 
+[Scaffolder release availability](cli.md#release-availability): the integrated refusal
+behavior is not in historical v2.0.0. These guides must follow the fixed tools.
+
 Node 24 LTS is primary. The packages declare Node>=24.0.0. Bun is tested separately;
-choose Bun or Elysia when you want a Bun server. All three npm packages are 2.0.0.
+choose Bun or Elysia when you want a Bun server. The published baseline for all three npm packages is 2.0.0.
 
 === "Generate an app"
 
     ```sh
-    npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
+    npm create cellsweb-rpc-api@latest my-api -- --framework=node --pm=npm --yes
     cd my-api
     npm run dev
     ```

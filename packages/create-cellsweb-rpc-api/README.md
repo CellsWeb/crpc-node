@@ -56,7 +56,7 @@ The correct npm initializer name is **cellsweb-rpc-api**, not
 create-create-cellsweb-rpc-api. For an exact generator version:
 
 ```sh
-npx create-cellsweb-rpc-api@2.0.0 my-api --framework=node --yes --pm=npm
+npx create-cellsweb-rpc-api@latest my-api --framework=node --yes --pm=npm
 ```
 
 Once running (port4000 by default), invoke the generated hello function:
@@ -88,7 +88,7 @@ pnpm create cellsweb-rpc-api@latest my-api
 For automation, provide the target directory first and explicit flags:
 
 ```sh
-npx create-cellsweb-rpc-api@2.0.0 generated-api \
+npx create-cellsweb-rpc-api@latest generated-api \
   --framework=fastify --name=example-api --pm=npm --yes --skip-install
 cd generated-api
 npm install
@@ -122,13 +122,13 @@ The CLI's framework aliases are conveniences; prefer the canonical names below.
 | `bun` | Native Bun.serve | Bun |
 
 ```sh
-npx create-cellsweb-rpc-api@2.0.0 node-api --framework=node --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 express-api --framework=express --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 fastify-api --framework=fastify --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 ultimate-api --framework=ultimate-express --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 hono-api --framework=hono --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 elysia-api --framework=elysia --yes --skip-install
-npx create-cellsweb-rpc-api@2.0.0 bun-api --framework=bun --yes --skip-install
+npx create-cellsweb-rpc-api@latest node-api --framework=node --yes --skip-install
+npx create-cellsweb-rpc-api@latest express-api --framework=express --yes --skip-install
+npx create-cellsweb-rpc-api@latest fastify-api --framework=fastify --yes --skip-install
+npx create-cellsweb-rpc-api@latest ultimate-api --framework=ultimate-express --yes --skip-install
+npx create-cellsweb-rpc-api@latest hono-api --framework=hono --yes --skip-install
+npx create-cellsweb-rpc-api@latest elysia-api --framework=elysia --yes --skip-install
+npx create-cellsweb-rpc-api@latest bun-api --framework=bun --yes --skip-install
 ```
 
 For a Bun application, install/run using Bun after generation:
@@ -283,3 +283,11 @@ application's package manager and lockfile policy.
 [Security policy](https://github.com/CellsWeb/crpc-node/security/policy)
 
 MIT ©2026 CellsWeb. See [LICENSE](https://github.com/CellsWeb/crpc-node/blob/main/LICENSE).
+
+## Non-destructive scaffolding
+
+The integrated safety fix refuses an existing final project/function/middleware
+target, even an empty directory, without modifying it. Existing namespace parents
+are allowed. Review, remove or rename conflicts manually; there is no force,
+overwrite, replacement confirmation or automatic backup. This fix is not in the
+historical2.0.0 tools. See [release availability](https://cellsweb.github.io/crpc-node/cli/#release-availability).

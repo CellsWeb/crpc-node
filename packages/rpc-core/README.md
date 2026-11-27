@@ -406,3 +406,11 @@ and [testing](https://cellsweb.github.io/crpc-node/testing/).
 [Go documentation](https://cellsweb.github.io/crpc-go/)
 
 MIT ©2026 CellsWeb. See [LICENSE](https://github.com/CellsWeb/crpc-node/blob/main/LICENSE).
+
+## Non-destructive scaffolding
+
+The integrated safety fix refuses an existing final project/function/middleware
+target, even an empty directory, without modifying it. Existing namespace parents
+are allowed. Review, remove or rename conflicts manually; there is no force,
+overwrite, replacement confirmation or automatic backup. This fix is not in the
+historical2.0.0 tools. See [release availability](https://cellsweb.github.io/crpc-node/cli/#release-availability).

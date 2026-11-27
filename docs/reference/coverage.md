@@ -24,3 +24,10 @@ they do not claim every possible configuration was executed.
 - React hooks have request state and stable query identity, not a shared query cache.
 
 These are documented source behaviors, not silently repaired runtime changes.
+
+## Scaffolder source revision
+
+The census follows the independently verified safety commit rather than the older
+published v2.0.0 writer. Public signatures are unchanged; refusal semantics are
+corrected. Private writer helpers are implementation details, not new public APIs.
+See [release availability](../cli.md#release-availability).

@@ -1,5 +1,16 @@
 # CLI reference: scaffold and run an application
 
+## Release availability
+
+These pages describe the integrated, independently verified scaffolder fix; it is
+**not included in the published v2.0.0 tools**. v2.0.0 itself is already published.
+Commands using `@latest` below are intended for use after fixed releases become
+available. This integration does not assign or publish a new version.
+
+**Deployment gate:** publish and publicly verify the fixed core/initializer and
+Go CLI before deploying these guides. Until then, use this candidate only in an
+explicit private test environment. [Historical behavior and migration](migration.md#scaffolder-safety-migration).
+
 ## Non-destructive generation
 
 Function, middleware and project generators create **new targets only**. An existing
@@ -14,10 +25,10 @@ Do not treat generation as an update command.
 
 
 ```sh
-npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
+npm create cellsweb-rpc-api@latest my-api -- --framework=node --pm=npm --yes
 cd my-api
 npm run create:function -- --ns catalog --name get --contentType json
-npm run create:middleware -- --name apiKey --description 'Verify a service key'
+npm run create:middleware -- --name tenantResolver --description 'Resolve application metadata'
 ```
 
 ## Initializer flags and prompts
@@ -57,8 +68,9 @@ package name, package manager and framework. Explicit flags bypass their questio
 
 Interactive function prompts: namespace selection/new namespace, unique function
 name, content type and available middleware multi-selection. Middleware prompts:
-unique name and description. Duplicate-name retries are bounded; cancellation
-exits without inventing a registration replacement.
+unique name; its description uses the generated fallback unless supplied by a flag.
+An existing target exits nonzero immediately, without a replacement confirmation.
+Cancellation before generation does not create a registration replacement.
 
 ```sh
 npm run create:function -- --batch '[{"namespace":"catalog","name":"list","contentType":"json","middlewares":[]}]'
@@ -96,11 +108,10 @@ configuration, recognized server declarations and normal src defaults.
 A middleware batch item can also be a name string. Item targetDir overrides the
 command's directory in batch/file mode. Interactive names use letter-led
 alphanumeric identifiers; namespaces use lowercase dot-separated segments.
-Use a new/empty project target and preserve your work before rerunning generators:
-the initializer copies files into existing directories. Do not rely on its printed
-non-overwrite notice as a backup guarantee.
+The final project, function or middleware target must not exist: an empty directory
+is also a conflict. Existing namespace parents are allowed. Review, remove or
+rename a conflicting target manually; no merge, force, replacement confirmation or
+automatic backup is provided. Batch validation precedes ordinary writes.
 
-Interactive creation checks existing names and retries (up to five attempts).
-Flag/batch/programmatic creation does not provide the same check and can overwrite
-customized output. The wizard can select ordered middleware but has no declared
-context dependency graph or output-type verification. Review generated attachments.
+The wizard selects an ordered attachment list; it has no declared context dependency
+graph or output-type verification. Review generated attachments before customizing.

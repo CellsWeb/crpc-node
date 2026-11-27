@@ -1,11 +1,14 @@
 # CLI-first quickstart
 
+[Scaffolder release availability](cli.md#release-availability): the integrated refusal
+behavior is not in historical v2.0.0. These guides must follow the fixed tools.
+
 Generate an application, create middleware and a function, then edit its business logic.
 
 ## 1. Generate the application
 
 ```sh
-npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
+npm create cellsweb-rpc-api@latest my-api -- --framework=node --pm=npm --yes
 cd my-api
 ```
 
@@ -13,9 +16,9 @@ cd my-api
 
 ```sh
 npm run create:middleware
-# Enter tenantResolver and a description.
+# Enter tenantResolver.
 npm run create:middleware
-# Enter requestMeta and a description.
+# Enter requestMeta.
 ```
 
 These are your ordinary application functions. Neither name has special framework
@@ -30,7 +33,7 @@ npm run create:function
 | Prompt | Choose |
 |---|---|
 | Namespace | Select/create catalog |
-| Function name | describe; existing names trigger a retry |
+| Function name | describe; an existing target causes refusal and a nonzero exit |
 | Input Content-Type | application/json; multipart is the other supported choice |
 | Select middlewares | tenantResolver first, then requestMeta |
 
@@ -44,8 +47,10 @@ For automation, the equivalent is:
 npm run create:function -- --ns catalog --name describe --contentType json --middlewares tenantResolver,requestMeta
 ```
 
-Use this **instead of** the interactive creation, with a fresh name. Flag/batch modes
-do not share the wizard's duplicate-name guard and can overwrite customized files.
+Use this **instead of** interactive creation, with a fresh final target. Interactive,
+flag, batch/file and SDK modes all refuse an existing target, even when empty.
+Manually review, remove or rename it; there is no force/overwrite option.
+[Release availability](cli.md#release-availability).
 
 ## 4. Run and call the generated function
 

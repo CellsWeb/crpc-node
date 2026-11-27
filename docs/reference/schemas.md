@@ -1,6 +1,7 @@
 # TypeBox schema option and constructor index
 
-Source-generated identifiers, signatures and declaration defaults from published 2.0.0.
+Source-generated identifiers, signatures and declaration defaults from the verified
+scaffolder-safety revision. Public API signatures remain compatible with v2.0.0.
 Applied constructor defaults are explicitly annotated; read the linked task guide
 before treating a declaration-only option as an active runtime feature.
 

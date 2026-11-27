@@ -10,15 +10,16 @@ CellsWeb RPC runs developer-defined functions and middleware through one RPC end
 **It does not provide built-in authentication, identity, RBAC or sessions.**
 
 ```sh
-npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
+npm create cellsweb-rpc-api@latest my-api -- --framework=node --pm=npm --yes
 cd my-api
 npm run create:middleware  # Enter tenantResolver; repeat for requestMeta
 npm run create:function    # Namespace, name, content type, middleware selection
 npm run dev
 ```
 
-The Node wizard checks duplicate names interactively. Select JSON or multipart
-and the middleware to attach; review their generated order before customizing.
+Every generator refuses an existing final target, even an empty directory. There
+is no replacement prompt or bypass. Select JSON or multipart and ordered middleware.
+[Use a release containing these safeguards](cli.md#release-availability).
 
 The CLI writes the contract, attachment list and handler. Edit those generated
 files; you do not need to assemble the directory boilerplate yourself.

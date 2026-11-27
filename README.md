@@ -42,10 +42,10 @@ semantic parity does not mean identical implementation or every error detail.
 ## Install the packages
 
 Published versions: **@cellsweb/rpc-core@2.0.0**, **@cellsweb/rpc-client@2.0.0** and
-**create-cellsweb-rpc-api@2.0.0**. Generate an application from npm:
+**create-cellsweb-rpc-api@latest**. Generate an application from npm:
 
 ```sh
-npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --yes --pm=npm
+npm create cellsweb-rpc-api@latest my-api -- --framework=node --yes --pm=npm
 cd my-api
 npm run typecheck
 npm run build
@@ -53,7 +53,7 @@ npm test
 npm start
 ```
 
-For reproducible scaffolding, use `npx create-cellsweb-rpc-api@2.0.0 my-api
+For reproducible scaffolding, use `npx create-cellsweb-rpc-api@latest my-api
 --framework=node --yes --pm=npm`. For an existing application, install the SDK you need:
 `npm install @cellsweb/rpc-core@2.0.0` or
 `npm install @cellsweb/rpc-client@2.0.0`.
@@ -75,7 +75,8 @@ npm run create:function     # namespace, duplicate-protected name, JSON/multipar
 
 Use the interactive workflow first, then edit generated constants.ts,
 middlewares.ts and run.ts. Review attachment order when passing context between
-middleware. Flag/batch modes can overwrite existing output; use fresh targets.
+middleware. Every generator refuses an existing final target, even when empty;
+review, remove or rename it manually before rerunning. [Release availability](docs/cli.md#release-availability).
 
 [CLI-first quickstart](docs/quickstart.md) · [Annotated files](docs/project-structure.md) ·
 [Middleware and context](docs/middlewares.md).

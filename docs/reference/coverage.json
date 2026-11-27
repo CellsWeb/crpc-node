@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "069786381fba776dd4cc1c88d4fcf8d171270e2f",
+  "sourceCommit": "d0d8e01e8dc76aa4326e56e4f92afa6b9f0e4be0",
   "records": 1349,
   "documented": 1349,
   "justifiedExclusions": [
@@ -13,11 +13,13 @@
     }
   ],
   "missingReference": [],
-  "baselineExactIdentifierMentions": 109,
+  "baselineExactIdentifierMentions": 1341,
   "beforeMentionMethod": "Exact text search only; not a claim of semantic coverage",
   "behaviorLimitations": [
     "@cellsweb/rpc-core:CoreRpcOptions.onTelemetry",
     "@cellsweb/rpc-core:FunctionMetadata.worker"
   ],
-  "sourceAPIUnchanged": true
+  "sourceAPIUnchanged": false,
+  "publicSignaturesUnchangedFromV2": true,
+  "scaffolderSafetyBehaviorChanged": true
 }
