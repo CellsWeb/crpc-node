@@ -1,4 +1,4 @@
-> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
+> **CellsWeb RPC 2.0.0 documentation.** Commands target v2. Before public availability, use the inspected candidate tarballs for installation tests; no public installation is implied by these examples.
 
 # Generated CellsWeb RPC application
 

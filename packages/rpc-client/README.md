@@ -1,10 +1,10 @@
-> **2.0.0 release candidate — not published.** Installation commands on this branch target the planned v2 release. Use the inspected candidate artifacts for prepublication testing; public registries still serve the released v1 line.
-
 <p align="center">
   <a href="https://cellsweb.com" target="_blank" rel="noopener noreferrer">
     <img src="https://cellsweb.com/logo.svg" alt="CellsWeb Logo" width="340" style="background: rgba(255, 255, 255, 0.96); padding: 16px 24px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); display: inline-block; max-width: 100%;" />
   </a>
 </p>
+
+> **CellsWeb RPC 2.0.0 documentation.** Commands target v2. Before public availability, use the inspected candidate tarballs for installation tests; no public installation is implied by these examples.
 
 # @cellsweb/rpc-client
 
@@ -16,7 +16,7 @@ React and React Native. Make typed function calls, forward credentials, upload
 files and handle structured errors. React consumers also get a provider, query
 hook and mutation hook through the separate `/react` entrypoint.
 
-This **2.0.0 candidate** includes response validation and React query correctness
+Version **2.0.0** includes response validation and React query correctness
 changes, while retaining browser multipart/custom fetch support. Review the
 [v2 migration guide](https://cellsweb.github.io/crpc-node/hardening-migration/). Node tooling/runtime
 requires Node>=24.0.0; browser and React Native support use their own networking
