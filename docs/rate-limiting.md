@@ -1,4 +1,7 @@
-# Limit request rates
+# Optional application recipe: rate limiting
+
+Rate limiting here is an editable application policy, not privileged framework
+middleware or a mandatory quota system.
 
 The generated app ships editable rateLimit middleware; this is not a CoreRpcOptions
 rate-limit switch. Attach it to each function needing the policy.

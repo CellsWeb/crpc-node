@@ -1,29 +1,67 @@
-# Five-minute quickstart
+# CLI-first quickstart
 
-Create a server, call its generated hello function, then change the response.
+Generate an application, create middleware and a function, then edit its business logic.
 
-## 1. Run
+## 1. Generate the application
 
 ```sh
 npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
 cd my-api
+```
+
+## 2. Generate middleware
+
+```sh
+npm run create:middleware
+# Enter tenantResolver and a description.
+npm run create:middleware
+# Enter requestMeta and a description.
+```
+
+These are your ordinary application functions. Neither name has special framework
+privileges. The starter auth/rateLimit/storage files are separate editable examples.
+
+## 3. Generate a function
+
+```sh
+npm run create:function
+```
+
+| Prompt | Choose |
+|---|---|
+| Namespace | Select/create catalog |
+| Function name | describe; existing names trigger a retry |
+| Input Content-Type | application/json; multipart is the other supported choice |
+| Select middlewares | tenantResolver first, then requestMeta |
+
+The wizard generates constants.ts, run.ts, test.ts and, when attachments are selected,
+middlewares.ts. Names/ordering are not output-type dependency declarations: inspect
+the generated list if one middleware consumes another's context.
+
+For automation, the equivalent is:
+
+```sh
+npm run create:function -- --ns catalog --name describe --contentType json --middlewares tenantResolver,requestMeta
+```
+
+Use this **instead of** the interactive creation, with a fresh name. Flag/batch modes
+do not share the wizard's duplicate-name guard and can overwrite customized files.
+
+## 4. Run and call the generated function
+
+```sh
 npm run dev
 ```
 
-## 2. Call from another terminal
-
 ```sh
 curl http://localhost:4000/rpc -H 'Content-Type: application/json' \
-  -d '{"namespace":"public","functionName":"hello","data":{"name":"Ada"}}'
+  -d '{"namespace":"catalog","functionName":"describe","data":{"example":"hello"}}'
 ```
 
-The response contains `status:"ok"` and `data.greeting:"Hello, Ada!"`, plus metadata.
-An invalid input returns a structured error with HTTP 200 by default.
-
-## 3. Change a function
-
-Edit `src/functions/public/hello/run.ts`. The function's input/output contracts are
-next to it in `constants.ts`; middleware attachments are in `middlewares.ts`.
+Before customization, the generated handler returns `data.result:"hello"`.
+To consume application context, follow [middleware customization](middlewares.md),
+then [edit the generated handler](functions.md). The worked two-stage example returns
+`data.result:"tenant:demo -> hello"`.
 
 ```sh
 npm run typecheck
@@ -31,20 +69,5 @@ npm test
 npm run build
 ```
 
-## 4. Call from TypeScript
-
-Install the client in your frontend (`npm install @cellsweb/rpc-client@2.0.0`):
-
-```ts
---8<-- "docs/examples/client.ts"
-```
-
-| Next task | Guide |
-|---|---|
-| Add a new operation | [First function](functions.md) |
-| Require credentials | [Authentication](authentication.md) |
-| Upload files | [Uploads](uploads.md) |
-| React UI | [Provider and hooks](react.md) |
-
-Common mistakes: do not mount a global multipart/body parser ahead of the RPC
-handler without its own limits. `isPublic` does not provide authentication.
+Update generated tests when changing their contracts. [File tree](project-structure.md) ·
+[All CLI flags](cli.md) · [Optional application recipes](recipes.md).

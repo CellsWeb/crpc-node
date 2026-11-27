@@ -63,6 +63,23 @@ Node 24.0.0/24.15.0 and Bun 1.3.11. Choose Node, Bun, Elysia, Express, Fastify, 
 or Ultimate Express. Older Node versions may work naturally but are outside the
 declared support range. See [installation](docs/getting-started.md).
 
+## Generate before customizing
+
+CellsWeb RPC does not provide built-in authentication, identity, sessions or RBAC.
+Middleware and auth/rate/storage starter examples are ordinary application code.
+
+```sh
+npm run create:middleware   # enter your own middleware name
+npm run create:function     # namespace, duplicate-protected name, JSON/multipart, attachments
+```
+
+Use the interactive workflow first, then edit generated constants.ts,
+middlewares.ts and run.ts. Review attachment order when passing context between
+middleware. Flag/batch modes can overwrite existing output; use fresh targets.
+
+[CLI-first quickstart](docs/quickstart.md) · [Annotated files](docs/project-structure.md) ·
+[Middleware and context](docs/middlewares.md).
+
 ## Function and client quick start
 
 The initializer creates a `public.hello` function. A function's constants export
