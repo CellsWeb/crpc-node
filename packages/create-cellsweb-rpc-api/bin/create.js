@@ -12,6 +12,7 @@
 
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+import { planScaffold, writeScaffolds } from "./scaffold-files.cjs";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -55,17 +56,15 @@ const ask = (question, defaultVal) =>
   });
 
 // ─── Copy helper (recursive) ──────────────────────────────────────────────────
-function copyDir(src, dest) {
-  fs.mkdirSync(dest, { recursive: true });
+function collectTemplate(src, prefix = "", files = new Map()) {
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDir(srcPath, destPath);
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-    }
+    const source = path.join(src, entry.name);
+    const name = path.join(prefix, entry.name);
+    if (entry.isDirectory()) collectTemplate(source, name, files);
+    else if (entry.isFile()) files.set(name, fs.readFileSync(source));
+    else throw new Error(`Unsupported template entry: ${source}`);
   }
+  return files;
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
@@ -182,20 +181,19 @@ async function main() {
   }
 
   // ── 2. Guard ───────────────────────────────────────────────────────────────
-  if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).length > 0) {
-    console.log(`\n  ${yellow("⚠")}  ${bold(targetDir)} already exists and is not empty.`);
-    console.log(`     Files will be merged — existing files will NOT be overwritten.\n`);
-  }
+  const parent = path.dirname(targetDir);
+  const name = path.basename(targetDir);
+  planScaffold(parent, [name], []); // Refuse even an empty directory, before any write.
 
   // ── 3. Copy template ───────────────────────────────────────────────────────
   const templateDir = path.join(__dirname, "..", "template");
   console.log(`\n  ${dim("Scaffolding into")} ${cyan(targetDir)} ...\n`);
-  copyDir(templateDir, targetDir);
+  const files = collectTemplate(templateDir);
 
   // ── 3.5 Swap server.ts template if non-default framework selected ─────────
   const serverTemplatePath = path.join(__dirname, "..", "templates", "servers", `server.${framework}.ts`);
   if (fs.existsSync(serverTemplatePath)) {
-    fs.copyFileSync(serverTemplatePath, path.join(targetDir, "src", "server.ts"));
+    files.set(path.join("src", "server.ts"), fs.readFileSync(serverTemplatePath));
   }
 
   // ── 4. Write package.json ──────────────────────────────────────────────────
@@ -269,7 +267,7 @@ async function main() {
     // Bun native requires zero extra dependencies!
   }
 
-  fs.writeFileSync(path.join(targetDir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+  files.set("package.json", JSON.stringify(pkg, null, 2) + "\n");
 
   // ── 5. Write tsconfig.json ─────────────────────────────────────────────────
   const tsconfig = {
@@ -292,23 +290,14 @@ async function main() {
     include: ["src/**/*"],
     exclude: ["node_modules", "dist"],
   };
-  fs.writeFileSync(path.join(targetDir, "tsconfig.json"), JSON.stringify(tsconfig, null, 2) + "\n");
+  files.set("tsconfig.json", JSON.stringify(tsconfig, null, 2) + "\n");
 
   // ── 6. Write .gitignore & .npmrc ──────────────────────────────────────────
   const gitignore = ["node_modules", "dist", ".env", "*.log", ".DS_Store"].join("\n") + "\n";
-  const giPath = path.join(targetDir, ".gitignore");
-  if (!fs.existsSync(giPath)) fs.writeFileSync(giPath, gitignore);
-
-  const npmrc = "onlyBuiltDependencies=esbuild\n";
-  const npmrcPath = path.join(targetDir, ".npmrc");
-  if (!fs.existsSync(npmrcPath)) fs.writeFileSync(npmrcPath, npmrc);
-
-  // ── 7.5 Copy .env.example -> .env ────────────────────────────────────────
-  const envExamplePath = path.join(targetDir, ".env.example");
-  const envPath = path.join(targetDir, ".env");
-  if (fs.existsSync(envExamplePath) && !fs.existsSync(envPath)) {
-    fs.copyFileSync(envExamplePath, envPath);
-  }
+  if (!files.has(".gitignore")) files.set(".gitignore", gitignore);
+  if (!files.has(".npmrc")) files.set(".npmrc", "onlyBuiltDependencies=esbuild\n");
+  if (files.has(".env.example") && !files.has(".env")) files.set(".env", files.get(".env.example"));
+  writeScaffolds([planScaffold(parent, [name], [...files])]);
 
   // ── 8. Install ────────────────────────────────────────────────────────────
   if (!skipInstall) {

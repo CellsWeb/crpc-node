@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { after } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +15,14 @@ export function command(project, executable, args) {
     env: { ...process.env, npm_config_offline: 'true' } });
 }
 
+const temporaryParents = [];
+after(() => { for (const root of temporaryParents) rmSync(root, { recursive: true, force: true }); });
+
 export function generatedProject(adapter) {
-  const project = mkdtempSync(path.join(os.tmpdir(), `crpc011-${adapter}-`));
-  const created = command(project, process.execPath, [path.join(packageDir, 'bin/create.js'), project, `--framework=${adapter}`, '--yes', '--skip-install']);
+  const parent = mkdtempSync(path.join(os.tmpdir(), `crpc011-${adapter}-`));
+  temporaryParents.push(parent);
+  const project = path.join(parent, "api");
+  const created = command(parent, process.execPath, [path.join(packageDir, 'bin/create.js'), project, `--framework=${adapter}`, '--yes', '--skip-install']);
   assert.equal(created.status, 0, created.stderr || created.stdout);
 
   // Full CLI-generated source and tsconfig; resolve real dependencies already

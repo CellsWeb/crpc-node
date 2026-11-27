@@ -20,6 +20,7 @@
 import * as p from "@clack/prompts";
 import fs from "node:fs";
 import path from "node:path";
+import { functionSegments, planScaffold, writeScaffolds } from "./scaffold-files.cjs";
 import { glob } from "tinyglobby";
 
 const MAX_RETRIES = 5;
@@ -502,7 +503,7 @@ describe("RPC Security & Execution Audit: ${ns}.${fn}", () => {
 /**
  * Programmatic function scaffolder.
  */
-export async function scaffoldFunction(options) {
+function planFunction(options, projectRoot) {
   const namespace = options.namespace || options.ns;
   const name = options.name || options.fn || options.functionName;
   if (!namespace || !name) {
@@ -516,19 +517,17 @@ export async function scaffoldFunction(options) {
     contentType === "multipart/form-data" || contentType === "multipart";
 
   const targetDir = options.targetDir || FUNCTIONS_DIR;
-  const nsDir = path.join(targetDir, namespace.replace(/\./g, path.sep));
-  const fnDir = path.join(nsDir, name);
+  const files = [
+    ["constants.ts", tplConstants(namespace, name, isMultipart, description)],
+    ["run.ts", tplRun(namespace, name, isMultipart, middlewares)],
+    ["test.ts", tplTest(namespace, name, isMultipart, middlewares)],
+  ];
+  if (middlewares.length > 0) files.push(["middlewares.ts", tplMiddlewares(namespace, name, middlewares)]);
+  return planScaffold(targetDir, functionSegments(namespace, name), files, projectRoot);
+}
 
-  fs.mkdirSync(fnDir, { recursive: true });
-  fs.writeFileSync(path.join(fnDir, "constants.ts"), tplConstants(namespace, name, isMultipart, description));
-  fs.writeFileSync(path.join(fnDir, "run.ts"), tplRun(namespace, name, isMultipart, middlewares));
-  fs.writeFileSync(path.join(fnDir, "test.ts"), tplTest(namespace, name, isMultipart, middlewares));
-
-  if (middlewares.length > 0) {
-    fs.writeFileSync(path.join(fnDir, "middlewares.ts"), tplMiddlewares(namespace, name, middlewares));
-  }
-
-  return fnDir;
+export async function scaffoldFunction(options) {
+  return writeScaffolds([planFunction(options)])[0];
 }
 
 function parseCliArgs() {
@@ -601,8 +600,10 @@ async function main() {
   if (cliArgs.isCli) {
     if (cliArgs.batch) {
       console.log(`Scaffolding batch of ${cliArgs.batch.length} functions...`);
-      for (const item of cliArgs.batch) {
-        const fnDir = await scaffoldFunction(item);
+      const plans = cliArgs.batch.map(item => planFunction(item, ROOT));
+      const dirs = writeScaffolds(plans);
+      for (const [index, item] of cliArgs.batch.entries()) {
+        const fnDir = dirs[index];
         const nsName = item.namespace || item.ns;
         const fName = item.name || item.fn || item.functionName;
         console.log(`  ✔ Created: ${nsName}.${fName} -> ${path.relative(ROOT, fnDir)}`);
@@ -612,7 +613,7 @@ async function main() {
     }
 
     if (cliArgs.single) {
-      const fnDir = await scaffoldFunction(cliArgs.single);
+      const [fnDir] = writeScaffolds([planFunction(cliArgs.single, ROOT)]);
       console.log(`✔ Created ${cliArgs.single.namespace}.${cliArgs.single.name} -> ${path.relative(ROOT, fnDir)}`);
       return;
     }
@@ -666,15 +667,7 @@ async function main() {
     if (p.isCancel(raw)) { p.cancel("Cancelled."); process.exit(0); }
 
     const name = raw.trim();
-    if (fs.existsSync(path.join(nsDir, name))) {
-      const remaining = MAX_RETRIES - attempt - 1;
-      if (remaining === 0) {
-        p.log.error(`"${name}" already exists. Aborting.`);
-        process.exit(1);
-      }
-      p.log.warn(`"${namespace}.${name}" already exists. (${remaining} left)`);
-      continue;
-    }
+    planScaffold(FUNCTIONS_DIR, functionSegments(namespace, name), [], ROOT);
 
     functionName = name;
     break;
@@ -708,12 +701,12 @@ async function main() {
   spin.start("Writing files…");
 
   try {
-    await scaffoldFunction({
+    writeScaffolds([planFunction({
       namespace,
       name: functionName,
       contentType: isMultipart ? "multipart" : "json",
       middlewares: selectedMws,
-    });
+    }, ROOT)]);
     spin.stop("Done");
   } catch (err) {
     spin.stop("Failed");

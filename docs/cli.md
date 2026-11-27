@@ -1,5 +1,18 @@
 # Scaffold and run an application
 
+## Non-destructive generation
+
+Function, middleware and project generators create **new targets only**. An existing
+folder (even empty), file or symlink is refused with a nonzero CLI exit. There is
+no merge, force or overwrite mode. Manually review, remove or rename the existing
+target before rerunning. Existing namespace parents are allowed.
+
+Batch/file mode validates all names, targets and duplicate entries before writing.
+An I/O failure removes only unchanged artifacts created by that invocation; it
+retains injected/edited files and nonempty directories when ownership is uncertain.
+Do not treat generation as an update command.
+
+
 ```sh
 npm create cellsweb-rpc-api@2.0.0 my-api -- --framework=node --pm=npm --yes
 cd my-api

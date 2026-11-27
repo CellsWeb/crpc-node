@@ -29,7 +29,8 @@ const cases = [
 
 for (const adapter of adapters) {
   test(`${adapter}: generated environment guard and HTTP docs`, async t => {
-    const project = mkdtempSync(path.join(os.tmpdir(), `crpc008-${adapter}-`));
+    const parent = mkdtempSync(path.join(os.tmpdir(), `crpc008-${adapter}-`));
+    const project = path.join(parent, "api");
     try {
       const generated = spawnSync(process.execPath, [cli, project, `--framework=${adapter}`, '--yes', '--skip-install'], { encoding: 'utf8' });
       assert.equal(generated.status, 0, generated.stderr || generated.stdout);
@@ -64,7 +65,7 @@ for (const adapter of adapters) {
         });
       }
     } finally {
-      rmSync(project, { recursive: true, force: true });
+      rmSync(parent, { recursive: true, force: true });
     }
   });
 }

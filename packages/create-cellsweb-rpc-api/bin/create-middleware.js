@@ -20,6 +20,7 @@
 import * as p from "@clack/prompts";
 import fs from "node:fs";
 import path from "node:path";
+import { middlewareSegments, planScaffold, writeScaffolds } from "./scaffold-files.cjs";
 
 const MAX_RETRIES = 5;
 const ROOT = process.cwd();
@@ -191,17 +192,16 @@ describe("middleware: ${name}", () => {
 /**
  * Programmatic middleware scaffolder.
  */
-export async function scaffoldMiddleware(options) {
+function planMiddleware(options, projectRoot) {
   const { name, description } = options;
   const targetDir = options.targetDir || MIDDLEWARES_DIR;
-  const mwDir = path.join(targetDir, name);
+  return planScaffold(targetDir, middlewareSegments(name), [
+    ["constants.ts", tplConstants(name, description)], ["run.ts", tplRun(name)], ["test.ts", tplTest(name)],
+  ], projectRoot);
+}
 
-  fs.mkdirSync(mwDir, { recursive: true });
-  fs.writeFileSync(path.join(mwDir, "constants.ts"), tplConstants(name, description));
-  fs.writeFileSync(path.join(mwDir, "run.ts"), tplRun(name));
-  fs.writeFileSync(path.join(mwDir, "test.ts"), tplTest(name));
-
-  return mwDir;
+export async function scaffoldMiddleware(options) {
+  return writeScaffolds([planMiddleware(options)])[0];
 }
 
 function parseCliArgs() {
@@ -267,8 +267,9 @@ async function main() {
   if (cliArgs.isCli) {
     if (cliArgs.batch) {
       console.log(`Scaffolding batch of ${cliArgs.batch.length} middlewares...`);
-      for (const item of cliArgs.batch) {
-        const mwDir = await scaffoldMiddleware(item);
+      const dirs = writeScaffolds(cliArgs.batch.map(item => planMiddleware(item, ROOT)));
+      for (const [index, item] of cliArgs.batch.entries()) {
+        const mwDir = dirs[index];
         console.log(`  ✔ Created: ${item.name} -> ${path.relative(ROOT, mwDir)}`);
       }
       console.log("Batch middleware scaffolding complete.");
@@ -276,7 +277,7 @@ async function main() {
     }
 
     if (cliArgs.single) {
-      const mwDir = await scaffoldMiddleware(cliArgs.single);
+      const [mwDir] = writeScaffolds([planMiddleware(cliArgs.single, ROOT)]);
       console.log(`✔ Created middleware ${cliArgs.single.name} -> ${path.relative(ROOT, mwDir)}`);
       return;
     }
@@ -302,15 +303,7 @@ async function main() {
     if (p.isCancel(raw)) { p.cancel("Cancelled."); process.exit(0); }
 
     const name = raw.trim();
-    if (fs.existsSync(path.join(MIDDLEWARES_DIR, name))) {
-      const remaining = MAX_RETRIES - attempt - 1;
-      if (remaining === 0) {
-        p.log.error(`"${name}" already exists. Aborting.`);
-        process.exit(1);
-      }
-      p.log.warn(`Middleware "${name}" already exists. (${remaining} left)`);
-      continue;
-    }
+    planScaffold(MIDDLEWARES_DIR, middlewareSegments(name), [], ROOT);
 
     middlewareName = name;
     break;
@@ -321,7 +314,7 @@ async function main() {
   spin.start("Writing files…");
 
   try {
-    await scaffoldMiddleware({ name: middlewareName });
+    writeScaffolds([planMiddleware({ name: middlewareName }, ROOT)]);
     spin.stop("Done");
   } catch (err) {
     spin.stop("Failed");

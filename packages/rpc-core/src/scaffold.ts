@@ -6,6 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { functionSegments, middlewareSegments, planScaffold, writeScaffolds } from "../bin/scaffold-files.cjs";
 import { glob } from "tinyglobby";
 
 export interface ScaffoldFunctionOptions {
@@ -472,17 +473,13 @@ export async function scaffoldFunction(
 
   const defaultDirs = detectConfiguredDirs();
   const root = options.targetDir || defaultDirs.functionsDir;
-  const nsDir = path.join(root, namespace.replace(/\./g, path.sep));
-  const fnDir = path.join(nsDir, name);
-
-  fs.mkdirSync(fnDir, { recursive: true });
-  fs.writeFileSync(path.join(fnDir, "constants.ts"), tplConstants(namespace, name, isMultipart, description));
-  fs.writeFileSync(path.join(fnDir, "run.ts"), tplRun(namespace, name, isMultipart, middlewares));
-  fs.writeFileSync(path.join(fnDir, "test.ts"), tplTest(namespace, name, isMultipart, middlewares));
-
-  if (middlewares.length > 0) {
-    fs.writeFileSync(path.join(fnDir, "middlewares.ts"), tplMiddlewares(namespace, name, middlewares));
-  }
+  const files: [string, string][] = [
+    ["constants.ts", tplConstants(namespace, name, isMultipart, description)],
+    ["run.ts", tplRun(namespace, name, isMultipart, middlewares)],
+    ["test.ts", tplTest(namespace, name, isMultipart, middlewares)],
+  ];
+  if (middlewares.length > 0) files.push(["middlewares.ts", tplMiddlewares(namespace, name, middlewares)]);
+  const [fnDir] = writeScaffolds([planScaffold(root, functionSegments(namespace, name), files)]);
 
   return fnDir;
 }
@@ -493,7 +490,7 @@ export async function scaffoldMiddleware(
   const { name, description } = options;
   const defaultDirs = detectConfiguredDirs();
   const root = options.targetDir || defaultDirs.middlewaresDir;
-  const mwDir = path.join(root, name);
+  const segments = middlewareSegments(name);
 
   const descStr = description || `Enforces security policies or request transformations for ${name}`;
   const tplConst = `/**
@@ -573,10 +570,9 @@ describe("middleware: ${name}", () => {
 });
 `;
 
-  fs.mkdirSync(mwDir, { recursive: true });
-  fs.writeFileSync(path.join(mwDir, "constants.ts"), tplConst);
-  fs.writeFileSync(path.join(mwDir, "run.ts"), tplMRun);
-  fs.writeFileSync(path.join(mwDir, "test.ts"), tplMTest);
+  const [mwDir] = writeScaffolds([planScaffold(root, segments, [
+    ["constants.ts", tplConst], ["run.ts", tplMRun], ["test.ts", tplMTest],
+  ])]);
 
   return mwDir;
 }
