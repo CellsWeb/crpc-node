@@ -1,0 +1,458 @@
+{
+  "entries": [
+    {
+      "id": "module:metadata",
+      "identifier": "metadata",
+      "package": "Node function module contract",
+      "symbol": "metadata",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 30
+      },
+      "signature": "FunctionMetadata",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "{}",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "description, tags, deprecated; isPublic ignored; metadata.worker does not enable worker dispatch",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:contentType",
+      "identifier": "contentType",
+      "package": "Node function module contract",
+      "symbol": "contentType",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 31
+      },
+      "signature": "application/json | multipart/form-data",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "application/json",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Function content-type contract",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:inputSchema",
+      "identifier": "inputSchema",
+      "package": "Node function module contract",
+      "symbol": "inputSchema",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 35
+      },
+      "signature": "TSchema | undefined",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "undefined",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Validates input",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:outputSchema",
+      "identifier": "outputSchema",
+      "package": "Node function module contract",
+      "symbol": "outputSchema",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 36
+      },
+      "signature": "TSchema | undefined",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "undefined",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Validates output",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:headersSchema",
+      "identifier": "headersSchema",
+      "package": "Node function module contract",
+      "symbol": "headersSchema",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 34
+      },
+      "signature": "TSchema | undefined",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "undefined",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Validates function headers",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:worker",
+      "identifier": "worker",
+      "package": "Node function module contract",
+      "symbol": "worker",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 15
+      },
+      "signature": "boolean",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "false",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Module-level execution flag; run-module export wins over constants",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:middlewares",
+      "identifier": "middlewares",
+      "package": "Node function module contract",
+      "symbol": "middlewares",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 33
+      },
+      "signature": "MiddlewareOptionEntry[]",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "[]",
+      "required": "optional",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "Legacy constants/run attachment; companion middlewares module takes precedence",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "module:run",
+      "identifier": "run",
+      "package": "Node function module contract",
+      "symbol": "run",
+      "source": {
+        "file": "packages/rpc-core/src/registry.ts",
+        "line": 37
+      },
+      "signature": "(input, context) => Promise<unknown>",
+      "allowedValues": [
+        "See signature and linked task guide"
+      ],
+      "default": "required",
+      "required": "required",
+      "runtime": "Node/Bun",
+      "documentation": "reference/contracts.md",
+      "description": "run export, default function or default.run are accepted by discovery",
+      "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.namespace",
+      "identifier": "BatchFunctionSpec.namespace",
+      "package": "CLI batch specification",
+      "symbol": "namespace",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "required (or ns)",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.ns",
+      "identifier": "BatchFunctionSpec.ns",
+      "package": "CLI batch specification",
+      "symbol": "ns",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "alias of namespace",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.name",
+      "identifier": "BatchFunctionSpec.name",
+      "package": "CLI batch specification",
+      "symbol": "name",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "required (or fn/functionName)",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.fn",
+      "identifier": "BatchFunctionSpec.fn",
+      "package": "CLI batch specification",
+      "symbol": "fn",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "alias of name",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.functionName",
+      "identifier": "BatchFunctionSpec.functionName",
+      "package": "CLI batch specification",
+      "symbol": "functionName",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "alias of name",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.contentType",
+      "identifier": "BatchFunctionSpec.contentType",
+      "package": "CLI batch specification",
+      "symbol": "contentType",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "json | multipart | application/json | multipart/form-data",
+      "allowedValues": [
+        "json",
+        "multipart",
+        "application/json",
+        "multipart/form-data"
+      ],
+      "default": "json",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.type",
+      "identifier": "BatchFunctionSpec.type",
+      "package": "CLI batch specification",
+      "symbol": "type",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "json",
+      "required": "alias of contentType",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.middlewares",
+      "identifier": "BatchFunctionSpec.middlewares",
+      "package": "CLI batch specification",
+      "symbol": "middlewares",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string[]",
+      "allowedValues": [
+        "Any value conforming to string[]; registration naming rules still apply"
+      ],
+      "default": "[]",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.description",
+      "identifier": "BatchFunctionSpec.description",
+      "package": "CLI batch specification",
+      "symbol": "description",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "generated function description",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchFunctionSpec.targetDir",
+      "identifier": "BatchFunctionSpec.targetDir",
+      "package": "CLI batch specification",
+      "symbol": "targetDir",
+      "source": {
+        "file": "packages/rpc-core/bin/create-function.js",
+        "line": 505
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "detected functions directory",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchMiddlewareSpec.name",
+      "identifier": "BatchMiddlewareSpec.name",
+      "package": "CLI batch specification",
+      "symbol": "name",
+      "source": {
+        "file": "packages/rpc-core/bin/create-middleware.js",
+        "line": 194
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "none",
+      "required": "required",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchMiddlewareSpec.description",
+      "identifier": "BatchMiddlewareSpec.description",
+      "package": "CLI batch specification",
+      "symbol": "description",
+      "source": {
+        "file": "packages/rpc-core/bin/create-middleware.js",
+        "line": 194
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "Enforces security policies or request transformations for NAME",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    },
+    {
+      "id": "cli-batch:BatchMiddlewareSpec.targetDir",
+      "identifier": "BatchMiddlewareSpec.targetDir",
+      "package": "CLI batch specification",
+      "symbol": "targetDir",
+      "source": {
+        "file": "packages/rpc-core/bin/create-middleware.js",
+        "line": 194
+      },
+      "signature": "string",
+      "allowedValues": [
+        "Any value conforming to string; registration naming rules still apply"
+      ],
+      "default": "detected middleware directory",
+      "required": "optional",
+      "runtime": "Node/Bun CLI JSON specification, not a root SDK type",
+      "documentation": "reference/cli.md",
+      "description": "JSON field accepted by the CLI batch/file parser; not an importable TypeScript interface",
+      "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
+      "coverage": "reference"
+    }
+  ],
+  "exclusions": [
+    {
+      "identifier": "Error/Object built-in inherited members",
+      "reason": "Standard JavaScript platform members are not reclassified as CellsWeb APIs; custom exported fields are inventoried."
+    },
+    {
+      "identifier": "WorkerPool/ExecutionScope/queryKey private module exports",
+      "reason": "Not exported by the npm entrypoints; described only as internals or public behavior, not importable application APIs."
+    }
+  ]
+}

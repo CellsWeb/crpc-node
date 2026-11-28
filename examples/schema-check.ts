@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { Type } from "@sinclair/typebox";
+import { File, Files, FormNum, FormBool, UploadedFile, validateSchema } from "@cellsweb/rpc-core";
+assert.equal(validateSchema(Type.Union([Type.String(), Type.Null()]), null), null);
+assert.throws(() => validateSchema(Type.Union([Type.String(), Type.Null()]), 42));
+assert.deepEqual(validateSchema(Type.Object({ count: Type.Number({ default: 2 }) }), {}), { count: 2 });
+assert.deepEqual(validateSchema(Type.Object({ note: Type.Optional(Type.String()) }), {}), {});
+assert.throws(() => validateSchema(Type.Object({ code: Type.String({ pattern: "^[A-Z]+$" }) }), { code: "wrong" }));
+assert.equal(validateSchema(FormNum({ minimum: 1 }), "2"), 2);
+assert.equal(validateSchema(FormBool(), "false"), false);
+const file = new UploadedFile({ path: "/not-read-by-schema", filename: "greeting.txt", mimeType: "text/plain", byteLength: 5 });
+assert.equal(validateSchema<{ file: UploadedFile }>(Type.Object({ file: File({ maxSizeBytes: 5 }) }), { file }).file, file);
+assert.throws(() => validateSchema<{ file: UploadedFile }>(Type.Object({ file: File({ maxSizeBytes: 4 }) }), { file }));
+assert.equal(validateSchema<{ files: UploadedFile[] }>(Type.Object({ files: Files({ maxCount: 1 }) }), { files: file }).files.length, 1);
+assert.throws(() => validateSchema<{ files: UploadedFile[] }>(Type.Object({ files: Files({ maxCount: 1 }) }), { files: [file, file] }));
+console.log("Schema guide assertions passed");
