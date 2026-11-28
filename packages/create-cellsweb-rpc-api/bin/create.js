@@ -219,7 +219,7 @@ async function main() {
       node: ">=24.0.0",
     },
     dependencies: {
-      "@cellsweb/rpc-core": "^2.0.0",
+      "@cellsweb/rpc-core": "^2.0.1",
       "@aws-sdk/client-s3": "^3.700.0",
       "@paralleldrive/cuid2": "^2.2.2",
       "@sentry/node": "^8.40.0",
