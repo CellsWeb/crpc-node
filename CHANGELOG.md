@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.1 — release candidate, not yet published
+## 2.0.1 — published 2026-11-28
 
 - Refuse existing project, function and middleware destinations, including empty
   directories, files and symlinks. No force/overwrite, replacement prompt or
@@ -14,8 +14,8 @@
   code must change. Manually review, preserve important work, then rename or remove
   a conflicting target before rerunning. This is not backward-compatible with
   destructive regeneration workflows.
-- Prepare core and initializer2.0.1; generated apps require core^2.0.1. Client
-  remains2.0.0, with no code/package/dependency changes or republication.
+- Publish core and initializer 2.0.1; generated apps require core ^2.0.1. Client
+  remains 2.0.0, with no code/package/dependency changes or republication.
 - No RPC protocol/runtime, middleware execution, schema, HTTP status or IPC change.
 - Publication and documentation deployment require independent review, explicit
   maintainer approval and fresh public-install verification. See

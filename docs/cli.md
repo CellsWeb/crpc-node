@@ -2,14 +2,10 @@
 
 ## Release availability
 
-This branch prepares **v2.0.1; it has not been published**. Published v2.0.0
-predates the non-destructive safeguards described below. @latest commands
-still select v2.0.0 until the release is publicly verified.
-
-**Deployment gate:** do not deploy these candidate guides before fixed core and
-initializer2.0.1 and the Go CLIv2.0.1 are available and tested from public registries.
-Use approved private artifacts while reviewing the candidate. No package, tag or
-deployment is authorized by these pages.
+The non-destructive safeguards require **core/initializer 2.0.1 or newer** and
+**Go CLI v2.0.1 or newer**. These versions are published and verified from public
+registries. Published v2.0.0 predates the safeguards. Verify the installed tool
+and generated SDK versions before relying on strict target refusal.
 [Migration](migration.md#scaffolder-safety-migration) explains the intentional change.
 
 ## Non-destructive generation

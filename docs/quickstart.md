@@ -1,7 +1,7 @@
 # CLI-first quickstart
 
 [Scaffolder release availability](cli.md#release-availability): the integrated refusal
-behavior is not in historical v2.0.0. These guides must follow the fixed tools.
+behavior requires v2.0.1 or newer; historical v2.0.0 predates the safeguards.
 
 Generate an application, create middleware and a function, then edit its business logic.
 

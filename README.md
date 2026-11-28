@@ -39,18 +39,18 @@ clients. CellsWeb RPC is not GraphQL query selection, gRPC streaming or an
 identity provider. Runtime/schema differences between Node and Go remain explicit;
 semantic parity does not mean identical implementation or every error detail.
 
-## v2.0.1 candidate availability
+## v2.0.1 scaffolder safety
 
-This branch prepares v2.0.1; **it is not yet published**. Public v2.0.0 tools
-predate strict target refusal. Use private candidate artifacts during review,
-and do not deploy these guides before the fixed tools are publicly verified.
+Core and initializer 2.0.1 are published. Existing final destinations are refused,
+even when empty. Historical v2.0.0 tools predate these safeguards. Client 2.0.0 is
+unchanged. Review the migration notes before updating regeneration scripts.
 [Release availability](docs/cli.md#release-availability) ·
 [Scaffolder migration](docs/migration.md#scaffolder-safety-migration).
 
 ## Install the packages
 
-Published versions: **@cellsweb/rpc-core@2.0.0**, **@cellsweb/rpc-client@2.0.0** and
-**create-cellsweb-rpc-api@2.0.0**. Generate an application from npm:
+Published versions: **@cellsweb/rpc-core@2.0.1**, **@cellsweb/rpc-client@2.0.0** and
+**create-cellsweb-rpc-api@2.0.1**. Generate an application from npm:
 
 ```sh
 npm create cellsweb-rpc-api@latest my-api -- --framework=node --yes --pm=npm
@@ -63,7 +63,7 @@ npm start
 
 For the latest public scaffolder, use `npx create-cellsweb-rpc-api@latest my-api
 --framework=node --yes --pm=npm`. For an existing application, install the SDK you need:
-`npm install @cellsweb/rpc-core@2.0.0` or
+`npm install @cellsweb/rpc-core@2.0.1` or
 `npm install @cellsweb/rpc-client@2.0.0`.
 
 Node 24 LTS is primary; packages require Node>=24.0.0. Verified toolchains include

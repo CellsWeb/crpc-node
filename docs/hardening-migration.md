@@ -1,6 +1,6 @@
 # Migrate from v1 to v2
 
-Install the published 2.0.0 packages/module, then review the intentional compatibility
+Install published core/initializer 2.0.1, client 2.0.0 and Go /v2@v2.0.1, then review the intentional compatibility
 changes below before deploying. Wire envelopes and default application HTTP 200 are
 preserved; old insecure configuration is not silently accepted.
 
@@ -111,12 +111,12 @@ callback-triggered effects.
 ## Install v2
 
 ```sh
-npm install @cellsweb/rpc-core@2.0.0
+npm install @cellsweb/rpc-core@2.0.1
 npm install @cellsweb/rpc-client@2.0.0
-npm create cellsweb-rpc-api@2.0.0 my-api -- --pm=npm --yes
+npm create cellsweb-rpc-api@2.0.1 my-api -- --pm=npm --yes
 ```
 
-The initializer requires core^2.0.0. Public ESM/CJS declarations and base/react
+The initializer requires core ^2.0.1. Public ESM/CJS declarations and base/react
 exports are preserved; Node 24 is primary. Review client response validation,
 query identity/cancellation and registry/proxy changes above. React 19 is exercised;
 >=16.8 peer metadata does not certify every older release.

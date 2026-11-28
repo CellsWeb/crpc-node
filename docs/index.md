@@ -40,5 +40,5 @@ is editable application code, not a mandatory framework policy.
 
 [Install/prerequisites](getting-started.md) · [Migration](hardening-migration.md) ·
 [Other runtime](https://cellsweb.github.io/crpc-go/).
-**2.0.0 is published.** Existing error envelopes, HTTP 200 application errors and
+**Core/initializer 2.0.1 and client 2.0.0 are published.** Existing error envelopes, HTTP 200 application errors and
 transport limits are unchanged.
