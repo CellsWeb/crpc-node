@@ -4,7 +4,7 @@
   </a>
 </p>
 
-> **CellsWeb RPC 2.0.0 is published.** Install the packages from the public npm registry using the commands below.
+> **Version 2.0.1 safety:** the installation commands below require 2.0.1 to be available in the registry. During candidate review, use approved private artifacts; do not substitute published 2.0.0 when validating target-refusal safeguards.
 
 # @cellsweb/rpc-core
 
@@ -16,7 +16,7 @@ validate their contracts with TypeBox, and expose them through a single HTTP
 RPC endpoint. Share application functions across native Node HTTP, Bun, Express,
 Fastify, Hono, Elysia and Ultimate Express adapters.
 
-Version **2.0.0** includes verified security and correctness hardening.
+Version **2.0.1** retains the v2 hardening and adds non-destructive scaffolding.
 Review the [v2 migration guide](https://cellsweb.github.io/crpc-node/hardening-migration/) before upgrading.
 Node **24 LTS** is the primary runtime; the declared minimum is Node 24.0.0.
 Bun is tested separately. Browser/mobile applications use the client package.
@@ -65,7 +65,7 @@ there is no zero-overhead, zero-buffering or security-certification promise.
 For an existing TypeScript application:
 
 ```sh
-npm install @cellsweb/rpc-core@2.0.0 @sinclair/typebox
+npm install @cellsweb/rpc-core@2.0.1 @sinclair/typebox
 npm install --save-dev typescript tsx @types/node
 ```
 

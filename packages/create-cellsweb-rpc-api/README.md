@@ -4,7 +4,7 @@
   </a>
 </p>
 
-> **CellsWeb RPC 2.0.0 is published.** Install the packages from the public npm registry using the commands below.
+> **Version 2.0.1 safety:** the installation commands below require 2.0.1 to be available in the registry. During candidate review, use approved private artifacts; do not substitute published 2.0.0 when validating target-refusal safeguards.
 
 # create-cellsweb-rpc-api
 
@@ -17,7 +17,7 @@ JSON/multipart handling, environment configuration and a project-local CLI.
 Choose native Node, Bun, Express, Fastify, Hono, Elysia or Ultimate Express while
 keeping function and middleware modules independent of the HTTP adapter.
 
-Version **2.0.0** generates applications requiring core^2.0.0. Requires **Node>=24.0.0**, with Node 24 LTS the primary toolchain; Bun 1.3.11
+Version **2.0.1** generates applications requiring `@cellsweb/rpc-core:^2.0.1`. Requires **Node>=24.0.0**, with Node 24 LTS the primary toolchain; Bun 1.3.11
 is tested separately. This package generates the project. The installed
 `@cellsweb/rpc-core` supplies the project's runtime and `crpc` executable.
 
@@ -53,10 +53,10 @@ npm run dev
 ```
 
 The correct npm initializer name is **cellsweb-rpc-api**, not
-create-create-cellsweb-rpc-api. For an exact generator version:
+create-create-cellsweb-rpc-api. To pin the fixed generator once it is available:
 
 ```sh
-npx create-cellsweb-rpc-api@latest my-api --framework=node --yes --pm=npm
+npx create-cellsweb-rpc-api@2.0.1 my-api --framework=node --yes --pm=npm
 ```
 
 Once running (port4000 by default), invoke the generated hello function:
@@ -74,7 +74,7 @@ Frontend applications install `@cellsweb/rpc-client` independently.
 ## Interactive and automated setup
 
 With an interactive terminal, the CLI asks for target directory (if omitted),
-package name, package manager and framework. Choose a fresh empty directory;
+package name, package manager and framework. Choose a new destination path that does not exist;
 this is not an in-place migration tool for existing applications.
 
 ```sh
@@ -166,7 +166,9 @@ my-api/
 ```
 
 Inspect generated files as application-owned code. This v2 initializer requests
-**@cellsweb/rpc-core ^2.0.0**. This range resolves compatible published v2 releases from public npm.
+**@cellsweb/rpc-core ^2.0.1**. This minimum excludes unsafe2.0.0 scaffolders.
+During candidate review, install the private core artifact; public installation
+requires verified core2.0.1 availability first.
 Generated servers do not depend on rpc-client; your frontend does.
 
 ## Functions and middleware

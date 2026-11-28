@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "d0d8e01e8dc76aa4326e56e4f92afa6b9f0e4be0",
+  "sourceCommit": "ae8981036f06b45bf2bf6fcd6f45ee0166372c54",
   "generation": "TypeScript checker exports/members; source environment and CLI literals; runtime defaults supplemented in reference tables",
   "entries": [
     {
@@ -5645,7 +5645,7 @@
         "docs/internals/index.md",
         "docs/internals/lifecycle.md",
         "docs/internals/validation.md",
-        "docs/middlewares.md"
+        "docs/reference/core.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "AppError",
@@ -20675,9 +20675,9 @@
       "documentationBefore": [
         "docs/functions.md",
         "docs/hardening-migration.md",
-        "docs/index.md",
         "docs/internals/client-workers.md",
-        "docs/internals/index.md"
+        "docs/internals/index.md",
+        "docs/internals/lifecycle.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "File",
@@ -20993,11 +20993,11 @@
       "exampleTestReference": "packages/rpc-core/src/core-rpc.test.ts",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/functions.md",
         "docs/internals/registration.md",
         "docs/internals/validation.md",
         "docs/reference/client.md",
-        "docs/reference/core.md",
-        "docs/reference/schemas.md"
+        "docs/reference/core.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "Files",
@@ -23693,6 +23693,9 @@
       "exampleTestReference": "packages/rpc-core/src/core-rpc.test.ts",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/context.md",
+        "docs/functions.md",
+        "docs/middlewares.md",
         "docs/reference/core.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -24818,6 +24821,7 @@
       "exampleTestReference": "packages/rpc-core/src/core-rpc.test.ts",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/context.md",
         "docs/middlewares.md",
         "docs/reference/core.md"
       ],
@@ -26604,10 +26608,10 @@
       "coverage": "reference",
       "documentationBefore": [
         "docs/architecture.md",
+        "docs/functions.md",
         "docs/internals/index.md",
         "docs/internals/registration.md",
-        "docs/internals/testing.md",
-        "docs/internals/validation.md"
+        "docs/internals/testing.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "Registry",
@@ -33769,8 +33773,8 @@
         "docs/adapters.md",
         "docs/cli.md",
         "docs/getting-started.md",
-        "docs/quickstart.md",
-        "docs/reference/cli.md"
+        "docs/index.md",
+        "docs/quickstart.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "--framework",
@@ -33796,9 +33800,10 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/functions.md",
-        "docs/middlewares.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -33887,8 +33892,8 @@
         "docs/cli.md",
         "docs/getting-started.md",
         "docs/hardening-migration.md",
-        "docs/quickstart.md",
-        "docs/reference/cli.md"
+        "docs/index.md",
+        "docs/quickstart.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "--pm",
@@ -33947,8 +33952,8 @@
         "docs/cli.md",
         "docs/getting-started.md",
         "docs/hardening-migration.md",
-        "docs/quickstart.md",
-        "docs/reference/cli.md"
+        "docs/index.md",
+        "docs/quickstart.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "--yes",
@@ -33985,7 +33990,7 @@
         "docs/cli.md",
         "docs/configuration.md",
         "docs/development.md",
-        "docs/getting-started.md"
+        "docs/functions.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-f",
@@ -34011,11 +34016,11 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/client.md",
-        "docs/crpc-go.md",
-        "docs/development.md",
-        "docs/errors.md"
+        "docs/context.md",
+        "docs/crpc-go.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-n",
@@ -34045,8 +34050,8 @@
         "docs/cli.md",
         "docs/getting-started.md",
         "docs/hardening-migration.md",
-        "docs/quickstart.md",
-        "docs/reference/cli.md"
+        "docs/index.md",
+        "docs/quickstart.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-y",
@@ -34102,6 +34107,7 @@
       "documentationBefore": [
         "docs/cli.md",
         "docs/functions.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34211,6 +34217,8 @@
       "coverage": "reference",
       "documentationBefore": [
         "docs/cli.md",
+        "docs/functions.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34237,9 +34245,10 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/functions.md",
-        "docs/middlewares.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34295,6 +34304,7 @@
       "documentationBefore": [
         "docs/cli.md",
         "docs/functions.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34321,11 +34331,11 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/client.md",
-        "docs/crpc-go.md",
-        "docs/development.md",
-        "docs/errors.md"
+        "docs/context.md",
+        "docs/crpc-go.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-n",
@@ -34378,8 +34388,8 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
-        "docs/middlewares.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34488,9 +34498,10 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/functions.md",
-        "docs/middlewares.md",
+        "docs/quickstart.md",
         "docs/reference/cli.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
@@ -34547,11 +34558,11 @@
       "exampleTestReference": "packages/create-cellsweb-rpc-api/test/server-types.test.mjs",
       "coverage": "reference",
       "documentationBefore": [
+        "docs/authentication.md",
         "docs/cli.md",
         "docs/client.md",
-        "docs/crpc-go.md",
-        "docs/development.md",
-        "docs/errors.md"
+        "docs/context.md",
+        "docs/crpc-go.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-n",
@@ -34634,7 +34645,7 @@
         "docs/cli.md",
         "docs/configuration.md",
         "docs/development.md",
-        "docs/getting-started.md"
+        "docs/functions.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "-f",
@@ -34805,10 +34816,10 @@
       "coverage": "reference",
       "documentationBefore": [
         "docs/api-reference.md",
+        "docs/headers.md",
+        "docs/middlewares.md",
         "docs/reference/cli.md",
-        "docs/reference/core.md",
-        "docs/schemas.md",
-        "docs/tools/README.md"
+        "docs/reference/core.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "label",
@@ -34883,10 +34894,10 @@
       "coverage": "reference",
       "documentationBefore": [
         "docs/api-reference.md",
+        "docs/headers.md",
+        "docs/middlewares.md",
         "docs/reference/cli.md",
-        "docs/reference/core.md",
-        "docs/schemas.md",
-        "docs/tools/README.md"
+        "docs/reference/core.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "label",
@@ -38183,7 +38194,7 @@
         "docs/function-options.md",
         "docs/functions.md",
         "docs/internals/registration.md",
-        "docs/reference/cli.md"
+        "docs/quickstart.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "contentType",
@@ -38242,6 +38253,7 @@
       "coverage": "reference",
       "documentationBefore": [
         "docs/function-options.md",
+        "docs/functions.md",
         "docs/reference/contracts.md",
         "docs/reference/core.md",
         "docs/schemas.md"
@@ -38302,11 +38314,11 @@
       "exampleTestReference": "packages/rpc-core/src/registry-integrity.test.ts",
       "coverage": "reference",
       "documentationBefore": [
-        "docs/context.md",
         "docs/function-options.md",
         "docs/functions.md",
         "docs/hardening-migration.md",
-        "docs/internals/client-workers.md"
+        "docs/internals/client-workers.md",
+        "docs/internals/index.md"
       ],
       "missingOrIncorrectDocumentation": "Prior identifier mentioned; generated reference and task guide now provide location; not a semantic-coverage claim",
       "sourceSymbol": "worker",
